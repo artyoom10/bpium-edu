@@ -23,3 +23,9 @@
 - Добавлены typed config/contracts, HTTP timeout, API key, CORS, JSON request logs.
 - Настроены Ruff, 28 локально прошедших тестов, CI Windows/Linux и index safety scan.
 - README содержит воспроизводимые PowerShell команды; готовность БД/ML не имитируется.
+
+## 2026-12-07 — T02 local PostgreSQL
+- По решению пользователя Supabase заменён локальным PostgreSQL (D-019).
+- Установлен изолированный кластер, подготовлены миграции и безопасный runtime role.
+- Реализованы auth sessions/Argon2, роли, RLS и admin создания курса.
+- 36 тестов прошли, включая реальные PostgreSQL проверки; данные и секреты вне Git.

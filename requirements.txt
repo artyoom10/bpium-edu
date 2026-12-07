@@ -13,6 +13,10 @@ anyio==4.16.0
     #   httpx
     #   starlette
     #   streamlit
+argon2-cffi==25.1.0
+    # via pwdlib
+argon2-cffi-bindings==26.2.0
+    # via argon2-cffi
 attrs==26.1.0
     # via
     #   jsonschema
@@ -22,6 +26,8 @@ certifi==2026.11.20
     #   httpcore
     #   httpx
     #   requests
+cffi==2.1.1
+    # via argon2-cffi-bindings
 charset-normalizer==3.5.3
     # via requests
 click==8.5.1
@@ -74,8 +80,16 @@ pillow==13.0.0
     # via streamlit
 protobuf==7.36.2
     # via streamlit
+psycopg==3.3.9
+    # via bpium-edu
+psycopg-binary==3.3.9 ; implementation_name != 'pypy'
+    # via psycopg
+pwdlib==0.4.2
+    # via bpium-edu
 pyarrow==26.0.1
     # via streamlit
+pycparser==3.12 ; implementation_name != 'PyPy'
+    # via cffi
 pydantic==2.14.4
     # via
     #   fastapi
@@ -114,6 +128,7 @@ typing-extensions==4.16.0
     #   anyio
     #   fastapi
     #   opentelemetry-api
+    #   psycopg
     #   pydantic
     #   pydantic-core
     #   pydantic-settings
@@ -129,6 +144,7 @@ typing-inspection==0.4.5
 tzdata==2026.6
     # via
     #   pandas
+    #   psycopg
     #   python-dateutil
 urllib3==2.8.0
     # via requests

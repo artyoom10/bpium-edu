@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import AnyHttpUrl, Field, SecretStr, model_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     docs_enabled: bool = True
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:8501"])
     ml_mode: Literal["local", "colab", "external"] = "local"
+    database_url: SecretStr | None = None
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def empty_is_none(cls, value):
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def secure_production(self):

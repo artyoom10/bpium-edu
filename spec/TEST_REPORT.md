@@ -46,3 +46,14 @@
 - Осталось предупреждение Starlette о переходе TestClient с httpx на httpx2;
   тесты проходят, runtime HTTP client остаётся httpx. Не скрыто фильтрами.
 - Supabase/RLS, ML и облачный deploy НЕ тестировались. GitHub CI — pending.
+
+## T02 — 2026-12-07, после 5442ee8
+- `uv run pytest --cov=bpium_edu --cov-report=term-missing`: 36 passed, 0 failed/skipped, 12.80s; src coverage 97%.
+- `uv run ruff check .`: PASS; format: 56 files unchanged.
+- Пять реальных PostgreSQL integration tests: register/login/logout, expiry/disabled, admin и drafts, SQL RLS/запрет повышения роли, схема/подключение.
+- `uv run python scripts/local_db.py migrate`: повторное применение без изменения checksum прошло.
+- SHA256 ZIP проверен до извлечения; postgres --version=17.12.
+- Исправлен Windows startup hang: у фонового PostgreSQL не должны наследоваться capture pipes; helper использует DEVNULL, скрытый запуск и timeout. Кластер восстановлен provision без удаления/смены секретов.
+- Runtime role rolsuper=false, rolbypassrls=false. БД bpium_edu=8374 kB, bpium_test=8534 kB.
+- GitHub CI T01: https://github.com/artyoom10/bpium-edu/actions/runs/47899631724 — QUEUED, не PASS.
+- Новый CI job PostgreSQL подготовлен, ещё не выполнен. UI авторизации и полный учебный цикл не проверялись.

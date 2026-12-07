@@ -2,7 +2,7 @@
   "project": "Bpium Edu",
   "repository": "https://github.com/artyoom10/bpium-edu",
   "created": "2026-12-07",
-  "status": "T01 implemented; local tests passed; remote CI pending; T02 not started",
+  "status": "T01 locally verified; T02 local PostgreSQL/auth/RLS implemented and tested; CI queued; T03 next",
   "files": [
     "ACCEPTANCE_CRITERIA.md",
     "AGENTS.md",

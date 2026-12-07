@@ -14,7 +14,7 @@ def live_api():
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     env = {key: value for key, value in os.environ.items() if not key.startswith("BPIUM_")}
-    env.update(BPIUM_ENVIRONMENT="test", BPIUM_API_TOKEN="")
+    env.update(BPIUM_ENVIRONMENT="test", BPIUM_API_TOKEN="", BPIUM_DATABASE_URL="")
     process = subprocess.Popen(
         [
             sys.executable,

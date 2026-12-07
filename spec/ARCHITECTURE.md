@@ -1,7 +1,8 @@
 # ARCHITECTURE.md — архитектура Bpium Edu
 
 ## 1. Принцип
-Независимые слои: Streamlit UI, FastAPI, доменная логика обучения, Scenario Engine, RAG, ML Gateway, Supabase PostgreSQL и отдельная ML-модель.
+Независимые слои: Streamlit UI, FastAPI, доменная логика обучения, Scenario Engine,
+RAG, ML Gateway, локальный PostgreSQL и отдельная ML-модель. D-019 заменяет Supabase.
 
 ## 2. Логическая схема
 
@@ -10,7 +11,7 @@ flowchart TB
  U[Пользователь / браузер] --> S[Streamlit UI]
  S -->|HTTPS REST| API[FastAPI]
  API --> AUTH[Auth / authorization]
- API --> DB[(Supabase PostgreSQL)]
+ API --> DB[(Локальный PostgreSQL)]
  API --> RAG[RAG service]
  RAG --> V[(pgvector / vector index)]
  RAG --> DOC[Документы Bpium]
@@ -31,7 +32,11 @@ flowchart TB
 
 **FastAPI:** отдельный backend. Codex сравнивает минимум два провайдера, если доступны. Оценить RAM/CPU, cold start, sleep, диск, трафик, доступ из Streamlit Cloud, секреты и риск оплаты. Локальный backend через защищённый туннель — резервный демонстрационный режим. Не выбирать платный тариф без согласия.
 
-**Supabase:** PostgreSQL. Supabase Auth и pgvector подключать после проверки SDK, RLS и лимитов. Service-role key не передавать браузеру.
+**БД:** PostgreSQL локально на ПК, только loopback. Backend использует роль bpium_app
+без BYPASSRLS, миграции — owner. Argon2 и серверные opaque sessions вместо Supabase Auth.
+Для внешнего доступа нужен защищённый HTTPS API-туннель, порт PostgreSQL не публикуется.
+Render остаётся результатом исследования T00, но без переноса БД туда не разворачиваем
+backend: у облачного контейнера нет доступа к localhost пользовательского ПК.
 
 **ML:** ML Gateway с режимами local/colab/external. Не запускать тяжёлую LLM в Streamlit или обычном FastAPI worker без подтверждённых ресурсов. Colab не постоянный сервер.
 

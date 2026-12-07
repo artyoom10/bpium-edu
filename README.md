@@ -3,9 +3,9 @@
 Учебная платформа по Bpium для индивидуального проекта КГЭУ.
 Требования: [spec/PROJECT_SPEC.md](spec/PROJECT_SPEC.md), правила: [spec/AGENTS.md](spec/AGENTS.md).
 
-Сейчас реализуется инженерный фундамент: отдельные Streamlit и FastAPI, проверка
-связи с API и честное отображение неподключённых зависимостей. Курсы, авторизация,
-прогресс и ML пока не готовы. [Состояние](spec/PROGRESS.md) · [Аудит](docs/research/initial-audit.md).
+Работают Streamlit/FastAPI и локальный PostgreSQL; backend регистрации, входа,
+сессий и ролей проверен на настоящей БД. UI входа и учебный цикл — следующий этап.
+ML пока не подключён. [Состояние](spec/PROGRESS.md) · [Аудит](docs/research/initial-audit.md).
 
 ## Установка (PowerShell)
 
@@ -14,10 +14,11 @@
 
 ```powershell
 uv sync --locked
-Copy-Item .env.example .env
 ```
 
-Копировать `.env` только при первой настройке, не поверх существующих секретов.
+На этом ПК `.env` и БД уже созданы — не перезаписывать. Запустить БД:
+`uv run python scripts/local_db.py start`.
+Для чистой установки: [инструкция локального PostgreSQL](docs/local-database.md).
 `uv.lock` фиксирует версии; `requirements.txt` экспортирован для платформ с pip.
 После изменения зависимостей: `uv lock`, затем
 `uv export --no-dev --no-editable --no-hashes --output-file requirements.txt`.
@@ -36,8 +37,8 @@ uv run streamlit run streamlit_app.py
 
 UI: http://localhost:8501 · API docs: http://127.0.0.1:8000/docs.
 Открыть в UI «Состояние системы»: выполняется настоящий HTTP-запрос.
-`GET /health` — только liveness, `GET /ready` — 503, пока хранилище не настроено.
-Это не признак готовности всего продукта. База и веса модели для запуска T01 не нужны.
+`GET /health` — только liveness, `GET /ready` проверяет реальную БД (200/503).
+Это не признак готовности всего продукта. Без БД работает обзор UI; веса ML не нужны.
 
 ## Проверки
 
@@ -65,7 +66,7 @@ HTTP MockTransport используется только для негативн
 Не устанавливать ML-библиотеки в основное окружение, не коммитить веса/БД/секреты.
 Для production нужен BPIUM_API_TOKEN длиной ≥32, явные HTTPS CORS origins;
 ключ задаётся в secrets UI и env backend. Это ключ связи сервисов, не роль пользователя.
-В T02 пользовательская авторизация будет отдельной. Не открывать development API
+Пользовательская авторизация — отдельные opaque bearer sessions. Не открывать development API
 через публичный туннель. Raw URL, заголовки и тела запросов не пишутся в JSON logs.
 
 Публичный deploy пока не выполнен. Выбор бесплатных сервисов и ограничения:

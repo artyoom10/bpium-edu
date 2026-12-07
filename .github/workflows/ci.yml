@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -26,3 +27,28 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run python scripts/check_secrets.py
       - run: uv run pytest --cov=bpium_edu --cov-report=term-missing
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: bpium_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      BPIUM_TEST_DATABASE_URL: "host=127.0.0.1 port=5432 dbname=bpium_test user=postgres password=ci-only-password"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.12.13"
+      - run: uv sync --locked
+      - run: uv run pytest tests/test_database.py

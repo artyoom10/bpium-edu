@@ -92,13 +92,14 @@
 - Python;
 - Streamlit — публичный UI;
 - FastAPI — отдельный backend;
-- Supabase PostgreSQL;
+- Локальный PostgreSQL (решение пользователя D-019 от 2026-12-07; заменяет Supabase);
 - Hugging Face Transformers/PEFT;
 - Google Colab;
 - Pytest;
 - GitHub Actions.
 
-Supabase Auth и pgvector — после проверки архитектуры, SDK, RLS и лимитов. Конкретная LLM, embeddings, backend host и inference provider пока не выбраны.
+Авторизация — FastAPI и локальный PostgreSQL, обязательна RLS. pgvector — после T04.
+Baseline и ограничения размещения зафиксированы в D-016–D-019 и docs/research.
 
 ## 6. Нефункциональные требования
 - русский интерфейс;

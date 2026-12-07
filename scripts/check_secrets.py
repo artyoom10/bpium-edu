@@ -24,7 +24,10 @@ def problems(path: str, content: bytes) -> list[str]:
         file.name == "secrets.toml" or file.suffix in BLOCKED_SUFFIXES
     ):
         issues.append("forbidden file")
-    if any(part in {".venv", "__pycache__", "checkpoints", "node_modules"} for part in file.parts):
+    if any(
+        part in {".venv", ".local", "pgdata", "__pycache__", "checkpoints", "node_modules"}
+        for part in file.parts
+    ):
         issues.append("generated directory")
     if len(content) > 5 * 1024 * 1024:
         issues.append("file exceeds 5 MiB")
