@@ -1,0 +1,25 @@
+{
+  "project": "Bpium Edu",
+  "repository": "https://github.com/artyoom10/bpium-edu",
+  "created": "2026-12-07",
+  "status": "documentation baseline; application not implemented",
+  "files": [
+    "ACCEPTANCE_CRITERIA.md",
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "CHANGELOG.md",
+    "CODEX_START_PROMPT.md",
+    "COURSE_REQUIREMENTS.md",
+    "DATASET_GUIDE.md",
+    "DECISIONS.md",
+    "DEPLOYMENT.md",
+    "KNOWN_ISSUES.md",
+    "NEXT_STEPS.md",
+    "PROGRESS.md",
+    "PROJECT_SPEC.md",
+    "README.md",
+    "ROADMAP.md",
+    "SCENARIO_CONSTRUCTOR.md",
+    "TEST_REPORT.md"
+  ]
+}
