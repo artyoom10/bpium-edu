@@ -17,3 +17,9 @@
 - Записаны сравнение хостингов/моделей, риски, технический план.
 - Добавлена предоставленная пользователем рубрика 20/20/20/40.
 - Выявлены ограничения бесплатных HF/Colab; стек сохранён.
+
+## 2026-12-07 — T01 engineering foundation
+- Созданы Python package, uv environment/lock, FastAPI и Streamlit.
+- Добавлены typed config/contracts, HTTP timeout, API key, CORS, JSON request logs.
+- Настроены Ruff, 28 локально прошедших тестов, CI Windows/Linux и index safety scan.
+- README содержит воспроизводимые PowerShell команды; готовность БД/ML не имитируется.

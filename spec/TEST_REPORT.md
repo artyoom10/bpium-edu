@@ -27,3 +27,22 @@
 - Git remote: ls-remote exit=0, refs отсутствуют; GitHub API size=0, public.
 - LMS: пять HTTP GET перенаправлены на login/index.php; рубрика получена от пользователя.
 - Тесты приложения не запускались: кода ещё нет.
+
+## T01 — 2026-12-07, рабочее дерево после bf7bf7c
+
+Окружение: Windows, Python 3.12.14, uv 0.12.13; точные зависимости в uv.lock.
+- `uv sync --locked`: успешно (среда создана через uv sync, lock проверяется в CI).
+- `uv run ruff check .`: PASS; `uv run ruff format --check .`: 41 файла, PASS.
+- `uv run pytest --cov=bpium_edu --cov-report=term-missing`: 28 passed, 0 failed,
+  0 skipped, 17.70 s. Покрытие src 100% (126 statements); это маленький фундамент,
+  показатель не относится к отсутствующим функциям или качеству модели.
+- FastAPI TestClient: health/readiness, docs, API key, CORS.
+- Integration: отдельный uvicorn и настоящий HTTP client; UI AppTest обращается к нему.
+- UI: обзор, успешная проверка API, повтор, недоступный backend без падения.
+- Реальный subprocess Streamlit: GET /_stcore/health → 200 ok, GET / → 200.
+  Процесс после проверки завершён. Браузерный визуальный осмотр не выполнялся.
+- Обнаруженные и исправленные проблемы: импорт scripts в pytest; новый AppTest
+  разрешает относительный путь от файла теста, заменён абсолютным.
+- Осталось предупреждение Starlette о переходе TestClient с httpx на httpx2;
+  тесты проходят, runtime HTTP client остаётся httpx. Не скрыто фильтрами.
+- Supabase/RLS, ML и облачный deploy НЕ тестировались. GitHub CI — pending.

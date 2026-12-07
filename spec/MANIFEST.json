@@ -2,7 +2,7 @@
   "project": "Bpium Edu",
   "repository": "https://github.com/artyoom10/bpium-edu",
   "created": "2026-12-07",
-  "status": "documentation baseline; application not implemented",
+  "status": "T01 implemented; local tests passed; remote CI pending; T02 not started",
   "files": [
     "ACCEPTANCE_CRITERIA.md",
     "AGENTS.md",

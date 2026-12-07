@@ -3,7 +3,7 @@
 Статусы: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `VERIFIED`, `DEFERRED`.
 
 ## T00 — аудит и исследование
-- [ ] Проверить GitHub, ветку, remote и доступ.
+- [x] Проверить GitHub, ветку, remote и доступ (push bf7bf7c подтверждён).
 - [x] Получить точную рубрику «Проект (60 баллов)»: цитата пользователя 2026-12-07; прямой доступ закрыт.
 - [ ] Изучить шаблон отчёта, презентации и пример разработки.
 - [x] Исследовать Streamlit Community Cloud.
@@ -14,13 +14,15 @@
 - [x] Подготовить `docs/research/model-selection.md`.
 
 ## T01 — инженерный фундамент
-- [ ] Создать структуру приложения и `.venv`.
-- [ ] Добавить config, `.env.example`, `.gitignore`.
-- [ ] Настроить Ruff, Pytest.
-- [ ] Настроить GitHub Actions.
-- [ ] Создать минимальные Streamlit и FastAPI приложения.
-- [ ] Добавить health endpoints и smoke tests.
-- [ ] Подготовить README и инструкции запуска.
+
+IMPLEMENTED: локально 28 passed; удалённый CI ожидается.
+- [x] Создать структуру приложения и `.venv`.
+- [x] Добавить config, `.env.example`, `.gitignore`.
+- [x] Настроить Ruff, Pytest.
+- [x] Настроить GitHub Actions.
+- [x] Создать минимальные Streamlit и FastAPI приложения.
+- [x] Добавить health endpoints и smoke tests.
+- [x] Подготовить README и инструкции запуска.
 
 ## T02 — Supabase и роли
 - [ ] Создать Supabase project (действие пользователя).
