@@ -3,18 +3,19 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 
 import httpx
 import pytest
 
 
-@pytest.fixture(scope="session")
-def live_api():
+@contextmanager
+def api_process(database_url=""):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     env = {key: value for key, value in os.environ.items() if not key.startswith("BPIUM_")}
-    env.update(BPIUM_ENVIRONMENT="test", BPIUM_API_TOKEN="", BPIUM_DATABASE_URL="")
+    env.update(BPIUM_ENVIRONMENT="test", BPIUM_API_TOKEN="", BPIUM_DATABASE_URL=database_url)
     process = subprocess.Popen(
         [
             sys.executable,
@@ -54,3 +55,21 @@ def live_api():
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait(timeout=5)
+
+
+pytest_plugins = ["tests.db_fixtures"]
+
+
+@pytest.fixture(scope="session")
+def live_api():
+    with api_process() as url:
+        yield url
+
+
+@pytest.fixture(scope="session")
+def live_db_api(database):
+    from scripts.seed_content import seed
+
+    seed(database.owner)
+    with api_process(database.settings.database_url.get_secret_value()) as url:
+        yield url

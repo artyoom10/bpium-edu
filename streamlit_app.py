@@ -2,22 +2,27 @@ import streamlit as st
 from pydantic import ValidationError
 
 from bpium_edu.core.config import UISettings
+from bpium_edu.domain.users import User
 from bpium_edu.ui.client import APIClient, BackendUnavailable
+from bpium_edu.ui.pages import account, admin, catalog, clear_session, history, logout
 
 st.set_page_config(page_title="Bpium Edu", page_icon="📘", layout="wide")
 with st.sidebar:
     st.title("Bpium Edu")
     st.caption("Учебная платформа по Bpium")
-    page = st.radio("Раздел", ["Обзор", "Состояние системы"])
+    page = st.radio(
+        "Раздел",
+        ["Обзор", "Курсы", "Мой прогресс", "Вход", "Администрирование", "Состояние системы"],
+    )
     st.divider()
     st.caption("Индивидуальный проект · КГЭУ")
 
 if page == "Обзор":
     st.title("Осваивайте Bpium на практике")
-    st.write("Курсы, практические задания и тренажёр сценариев — цель разрабатываемой платформы.")
+    st.write("Изучайте материалы, решайте задания и отслеживайте результаты обучения.")
     st.info(
-        "Сейчас доступна проверка связи с API. Учебный контур, вход и сохранение прогресса "
-        "ещё разрабатываются."
+        "Начните с раздела «Вход»: создайте учебный аккаунт и откройте «Курсы». "
+        "AI-функции и конструктор сценариев ещё разрабатываются."
     )
     st.subheader("Путь обучения")
     for column, title, description in zip(
@@ -33,7 +38,7 @@ if page == "Обзор":
         with column.container(border=True):
             st.subheader(title)
             st.write(description)
-else:
+elif page == "Состояние системы":
     st.title("Состояние системы")
     st.caption("Проверка выполняет настоящий HTTP-запрос к отдельному FastAPI.")
     st.button("Проверить снова")
@@ -49,7 +54,37 @@ else:
         st.success("FastAPI доступен")
         if result.storage == "not_configured":
             st.info("Хранилище не подключено. Вход и сохранение прогресса пока недоступны.")
+        elif result.storage == "available":
+            st.success("PostgreSQL доступен. Данные сохраняются на сервере.")
         else:
-            st.info("Настройки хранилища заданы. Учебный цикл ещё не прошёл приёмку.")
+            st.warning("Хранилище недоступно. Проверьте запуск локальной PostgreSQL.")
         st.info("ML не подключён. Ответы модели не генерируются.")
         st.caption(f"Выбранный режим ML: {result.ml_mode}")
+else:
+    try:
+        client = APIClient(UISettings())
+        token = st.session_state.get("session_token")
+        if page == "Вход" and not token:
+            account(client)
+        elif not token:
+            st.info("Войдите в аккаунт через раздел «Вход».")
+        else:
+            user = client.request("GET", "me", User, token=token)
+            st.sidebar.caption(f"{user.username} · {user.role}")
+            if st.sidebar.button("Выйти"):
+                logout(client, token)
+                st.rerun()
+            if page == "Курсы":
+                catalog(client, token)
+            elif page == "Мой прогресс":
+                history(client, token)
+            elif page == "Администрирование":
+                admin(client, token, user)
+            else:
+                st.success(f"Вы вошли как {user.username}. Откройте «Курсы».")
+    except ValidationError:
+        st.error("Ошибка конфигурации подключения. Проверьте настройки сервера.")
+    except BackendUnavailable as exc:
+        if exc.status_code == 401:
+            clear_session()
+        st.warning(str(exc))

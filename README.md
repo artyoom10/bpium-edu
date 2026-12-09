@@ -3,9 +3,10 @@
 Учебная платформа по Bpium для индивидуального проекта КГЭУ.
 Требования: [spec/PROJECT_SPEC.md](spec/PROJECT_SPEC.md), правила: [spec/AGENTS.md](spec/AGENTS.md).
 
-Работают Streamlit/FastAPI и локальный PostgreSQL; backend регистрации, входа,
-сессий и ролей проверен на настоящей БД. UI входа и учебный цикл — следующий этап.
-ML пока не подключён. [Состояние](spec/PROGRESS.md) · [Аудит](docs/research/initial-audit.md).
+Работает учебный цикл Streamlit → FastAPI → локальный PostgreSQL: регистрация,
+вход, курс из трёх тем, шесть вопросов, проверка ответов, история и прогресс.
+Администратор создаёт, редактирует и снимает с публикации курсы и темы.
+ML и конструктор пока не подключены. [Состояние](spec/PROGRESS.md) · [Аудит](docs/research/initial-audit.md).
 
 ## Установка (PowerShell)
 
@@ -16,14 +17,23 @@ ML пока не подключён. [Состояние](spec/PROGRESS.md) · [
 uv sync --locked
 ```
 
-На этом ПК `.env` и БД уже созданы — не перезаписывать. Запустить БД:
-`uv run python scripts/local_db.py start`.
+На этом ПК `.env` и БД уже созданы — не перезаписывать. Запустить приложение:
+
+```powershell
+uv run python -m scripts.start_app
+```
+
+Команда запускает локальную БД, FastAPI и Streamlit в фоне, печатает PID процессов.
+Если порт занят, существующий процесс не заменяется. Журналы — `.local/*.log`.
+Для остановки UI/API используйте `Stop-Process -Id <PID>`, подставив только PID,
+напечатанный командой запуска; затем `uv run python scripts/local_db.py stop`.
 Для чистой установки: [инструкция локального PostgreSQL](docs/local-database.md).
 `uv.lock` фиксирует версии; `requirements.txt` экспортирован для платформ с pip.
 После изменения зависимостей: `uv lock`, затем
 `uv export --no-dev --no-editable --no-hashes --output-file requirements.txt`.
 
-В одном терминале:
+Для разработки вместо фонового запуска — БД через `scripts/local_db.py start`,
+затем API в одном терминале:
 
 ```powershell
 uv run uvicorn bpium_edu.api.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
@@ -36,6 +46,18 @@ uv run streamlit run streamlit_app.py
 ```
 
 UI: http://localhost:8501 · API docs: http://127.0.0.1:8000/docs.
+В разделе «Вход» создайте учебный аккаунт, войдите и откройте «Курсы».
+Предустановленного пароля администратора нет. После регистрации назначить роль
+существующему логину можно локальной командой владельца БД:
+
+```powershell
+uv run python -m scripts.manage_users <логин> admin
+```
+
+На чистой установке загрузите начальный курс после миграций:
+`uv run python -m scripts.seed_content`. Повторный запуск сохраняет существующие записи.
+Контент и источники: [provenance](docs/research/content-provenance.md).
+
 Открыть в UI «Состояние системы»: выполняется настоящий HTTP-запрос.
 `GET /health` — только liveness, `GET /ready` проверяет реальную БД (200/503).
 Это не признак готовности всего продукта. Без БД работает обзор UI; веса ML не нужны.

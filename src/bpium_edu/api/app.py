@@ -16,8 +16,10 @@ from bpium_edu.core.logging import LOGGER, configure_logging
 from bpium_edu.repositories.postgres import (
     AccessDenied,
     InvalidSession,
+    InvalidSubmission,
     PostgresRepository,
     RecordConflict,
+    RecordNotFound,
     StorageUnavailable,
 )
 from bpium_edu.schemas.health import Health, SystemStatus
@@ -39,7 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-API-Key"],
         allow_credentials=False,
     )
@@ -86,10 +88,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             InvalidSession: (401, "Invalid credentials or expired session"),
             AccessDenied: (403, "Access denied"),
             RecordConflict: (409, "Record already exists"),
+            RecordNotFound: (404, "Record not found"),
+            InvalidSubmission: (422, "Invalid submission"),
         }[type(exc)]
         return JSONResponse(status_code=status_code, content={"detail": detail})
 
-    for error in (StorageUnavailable, InvalidSession, AccessDenied, RecordConflict):
+    for error in (
+        StorageUnavailable,
+        InvalidSession,
+        AccessDenied,
+        RecordConflict,
+        RecordNotFound,
+        InvalidSubmission,
+    ):
         app.add_exception_handler(error, storage_error)
     app.include_router(auth_router)
     app.include_router(curriculum_router)
@@ -123,6 +134,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         dependencies=[Depends(require_api_key)],
     )
     def status() -> SystemStatus:
-        return SystemStatus(ml_mode=settings.ml_mode, storage=storage_status())
+        state = storage_status()
+        return SystemStatus(
+            ml_mode=settings.ml_mode, storage=state, learning_available=state == "available"
+        )
 
     return app

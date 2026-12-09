@@ -1,11 +1,21 @@
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from bpium_edu.api.security import admin_user, current_user, get_repository, require_api_key
 from bpium_edu.domain.users import User
 from bpium_edu.repositories.postgres import PostgresRepository
-from bpium_edu.schemas.curriculum import Course, CourseCreate
+from bpium_edu.schemas.curriculum import (
+    Attempt,
+    Course,
+    CourseCreate,
+    Progress,
+    Submission,
+    Task,
+    Topic,
+    TopicCreate,
+)
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_api_key)])
 Repository = Annotated[PostgresRepository, Depends(get_repository)]
@@ -30,3 +40,55 @@ def courses(
 @router.post("/admin/courses", response_model=Course, status_code=201, tags=["admin"])
 def create_course(course: CourseCreate, user: Admin, repository: Repository) -> Course:
     return repository.create_course(user.id, course)
+
+
+@router.put("/admin/courses/{course_id}", response_model=Course, tags=["admin"])
+def update_course(course_id: UUID, course: CourseCreate, user: Admin, repository: Repository):
+    return repository.update_course(user.id, course_id, course)
+
+
+@router.delete("/admin/courses/{course_id}", status_code=204, tags=["admin"])
+def archive_course(course_id: UUID, user: Admin, repository: Repository):
+    repository.archive(user.id, "course", course_id)
+    return Response(status_code=204)
+
+
+@router.get("/courses/{course_id}/topics", response_model=list[Topic], tags=["curriculum"])
+def topics(course_id: UUID, user: Learner, repository: Repository):
+    return repository.topics(user.id, course_id)
+
+
+@router.post("/admin/topics", response_model=Topic, status_code=201, tags=["admin"])
+def create_topic(topic: TopicCreate, user: Admin, repository: Repository):
+    return repository.save_topic(user.id, topic)
+
+
+@router.put("/admin/topics/{topic_id}", response_model=Topic, tags=["admin"])
+def update_topic(topic_id: UUID, topic: TopicCreate, user: Admin, repository: Repository):
+    return repository.save_topic(user.id, topic, topic_id)
+
+
+@router.delete("/admin/topics/{topic_id}", status_code=204, tags=["admin"])
+def archive_topic(topic_id: UUID, user: Admin, repository: Repository):
+    repository.archive(user.id, "topic", topic_id)
+    return Response(status_code=204)
+
+
+@router.get("/topics/{topic_id}/tasks", response_model=list[Task], tags=["learning"])
+def tasks(topic_id: UUID, user: Learner, repository: Repository):
+    return repository.tasks(user.id, topic_id)
+
+
+@router.post("/tasks/{task_id}/attempts", response_model=Attempt, tags=["learning"])
+def submit(task_id: UUID, submission: Submission, user: Learner, repository: Repository):
+    return repository.submit(user.id, task_id, submission)
+
+
+@router.get("/attempts", response_model=list[Attempt], tags=["learning"])
+def attempts(user: Learner, repository: Repository, offset: int = Query(default=0, ge=0, le=10000)):
+    return repository.attempts(user.id, offset)
+
+
+@router.get("/progress", response_model=list[Progress], tags=["learning"])
+def progress(user: Learner, repository: Repository):
+    return repository.progress(user.id)

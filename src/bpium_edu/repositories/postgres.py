@@ -7,7 +7,16 @@ from psycopg.rows import dict_row
 
 from bpium_edu.core.config import Settings
 from bpium_edu.domain.users import User
-from bpium_edu.schemas.curriculum import Course, CourseCreate
+from bpium_edu.schemas.curriculum import (
+    Attempt,
+    Course,
+    CourseCreate,
+    Progress,
+    Submission,
+    Task,
+    Topic,
+    TopicCreate,
+)
 
 
 class StorageUnavailable(Exception):
@@ -23,6 +32,14 @@ class AccessDenied(Exception):
 
 
 class RecordConflict(Exception):
+    pass
+
+
+class RecordNotFound(Exception):
+    pass
+
+
+class InvalidSubmission(Exception):
     pass
 
 
@@ -60,6 +77,14 @@ class PostgresRepository:
             raise RecordConflict from None
         except psycopg.errors.InsufficientPrivilege:
             raise AccessDenied from None
+        except psycopg.errors.NoDataFound:
+            raise RecordNotFound from None
+        except (
+            psycopg.errors.InvalidParameterValue,
+            psycopg.errors.CheckViolation,
+            psycopg.errors.ForeignKeyViolation,
+        ):
+            raise InvalidSubmission from None
         except psycopg.Error:
             raise StorageUnavailable from None
 
@@ -67,6 +92,7 @@ class PostgresRepository:
         with self.connection() as conn:
             # Also check that schema migrations have created the expected tables.
             conn.execute("select id from public.courses limit 0")
+            conn.execute("select id from public.tasks limit 0")
         return True
 
     def register(self, username: str, password_hash: str) -> UUID:
@@ -115,3 +141,98 @@ class PostgresRepository:
                 (course.slug, course.title, course.description, course.published),
             ).fetchone()
         return Course.model_validate(row)
+
+    def update_course(self, actor: UUID, course_id: UUID, course: CourseCreate) -> Course:
+        with self.connection(actor) as conn:
+            row = conn.execute(
+                "update courses set slug=%s,title=%s,description=%s,published=%s where id=%s "
+                "returning id,slug,title,description,published",
+                (course.slug, course.title, course.description, course.published, course_id),
+            ).fetchone()
+        if not row:
+            raise RecordNotFound
+        return Course.model_validate(row)
+
+    def topics(self, actor: UUID, course_id: UUID) -> list[Topic]:
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                "select * from topics where course_id=%s order by position,id limit 100",
+                (course_id,),
+            ).fetchall()
+        return [Topic.model_validate(row) for row in rows]
+
+    def save_topic(self, actor: UUID, topic: TopicCreate, topic_id: UUID | None = None) -> Topic:
+        values = (
+            topic.course_id,
+            topic.title,
+            topic.position,
+            topic.body,
+            str(topic.source_url) if topic.source_url else None,
+            topic.verified_at,
+            topic.published,
+        )
+        with self.connection(actor) as conn:
+            if topic_id:
+                row = conn.execute(
+                    "update topics set course_id=%s,title=%s,position=%s,body=%s,source_url=%s,"
+                    "verified_at=%s,published=%s where id=%s returning *",
+                    (*values, topic_id),
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    "insert into topics(course_id,title,position,body,source_url,"
+                    "verified_at,published) "
+                    "values (%s,%s,%s,%s,%s,%s,%s) returning *",
+                    values,
+                ).fetchone()
+        if not row:
+            raise RecordNotFound
+        return Topic.model_validate(row)
+
+    def archive(self, actor: UUID, entity: str, record_id: UUID) -> None:
+        # Identifiers are selected from this fixed mapping, never supplied by HTTP.
+        query = {
+            "course": "update courses set published=false where id=%s returning id",
+            "topic": "update topics set published=false where id=%s returning id",
+        }[entity]
+        with self.connection(actor) as conn:
+            if not conn.execute(query, (record_id,)).fetchone():
+                raise RecordNotFound
+
+    def tasks(self, actor: UUID, topic_id: UUID) -> list[Task]:
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                "select id,topic_id,competency_id,task_type,prompt,options,source_url,verified_at "
+                "from tasks where topic_id=%s and verification_status='APPROVED' "
+                "order by position,id limit 100",
+                (topic_id,),
+            ).fetchall()
+        return [Task.model_validate(row) for row in rows]
+
+    def submit(self, actor: UUID, task_id: UUID, submission: Submission) -> Attempt:
+        with self.connection(actor) as conn:
+            row = conn.execute(
+                "select * from private.submit_answer(%s,%s,%s)",
+                (task_id, submission.answer_index, submission.request_id),
+            ).fetchone()
+        return Attempt.model_validate(row)
+
+    def attempts(self, actor: UUID, offset: int = 0) -> list[Attempt]:
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                "select * from task_attempts where user_id=%s "
+                "order by attempt_no desc limit 50 offset %s",
+                (actor, offset),
+            ).fetchall()
+        return [Attempt.model_validate(row) for row in rows]
+
+    def progress(self, actor: UUID) -> list[Progress]:
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                "select c.id as competency_id,c.title,coalesce(p.mastery,0) as mastery,"
+                "coalesce(p.attempts,0) as attempts from competencies c "
+                "left join skill_progress p on p.competency_id=c.id and p.user_id=%s "
+                "order by c.code",
+                (actor,),
+            ).fetchall()
+        return [Progress.model_validate(row) for row in rows]
