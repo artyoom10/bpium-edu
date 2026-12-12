@@ -2,6 +2,20 @@
 
 ## Уточнение от 12 декабря 2026 года
 
+[Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud)
+предлагает бесплатное развёртывание из GitHub. Для [формы запуска](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+выбран Python 3.12. [Приоритет зависимостей](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies)
+отдаётся uv.lock перед requirements.txt в корне. После [12 часов без посещений](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app)
+приложение засыпает, посетитель может его разбудить. Для гостевой версии выбран
+public_app.py, [секреты](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
+ей не нужны. Работа хостинга из сети КГЭУ пока не проверена.
+
+[Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+даёт временный URL без регистрации и домена для разработки. Адрес меняется с каждым
+запуском, до 200 одновременных запросов. По умолчанию доступ имеет любой знающий
+URL. Это кандидат только для ограниченной по времени проверки защищённого FastAPI.
+Для постоянного адреса потребуется другая конфигурация. Туннель не запускался.
+
 После D-019 PostgreSQL работает на ПК, варианты с Supabase ниже относятся к первичному аудиту.
 Обучение и демонстрация Qwen выполняются в интерактивном Colab. Весов на ПК нет.
 [HF Inference Providers](https://huggingface.co/docs/inference-providers/pricing)

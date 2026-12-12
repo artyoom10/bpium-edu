@@ -1,6 +1,13 @@
 # Bpium Edu
 
 Учебная платформа по Bpium для индивидуального проекта КГЭУ.
+
+**Гостевой практикум** работает без регистрации, ключей, API и БД. Для запуска
+после `uv sync --locked` выполните `uv run streamlit run public_app.py --server.address 127.0.0.1 --server.port 8502`.
+В полной версии тот же урок доступен через «Гостевая практика». Три вопроса
+диагностики определяют порядок трёх практических заданий. Результаты остаются
+в текущей сессии. [Как показать проект по ссылке](spec/DEPLOYMENT.md).
+
 [Открыть эксперимент Qwen в Colab](https://colab.research.google.com/github/artyoom10/bpium-edu/blob/main/notebooks/Bpium_Edu_QLoRA.ipynb)
 или [прочитать ноутбук](notebooks/Bpium_Edu_QLoRA.ipynb).
 Пилот использует 6 вопросов и бесплатную среду GPU при её доступности.

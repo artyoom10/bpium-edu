@@ -7,6 +7,7 @@ from bpium_edu.core.config import UISettings
 from bpium_edu.domain.users import User
 from bpium_edu.ui.client import APIClient, BackendUnavailable
 from bpium_edu.ui.experiment import experiment
+from bpium_edu.ui.guest import guest
 from bpium_edu.ui.pages import (
     account,
     admin,
@@ -28,6 +29,7 @@ with st.sidebar:
         "Раздел",
         [
             "Обзор",
+            "Гостевая практика",
             "Курсы",
             "Поиск",
             "Мой прогресс",
@@ -45,7 +47,8 @@ if page == "Обзор":
     st.title("Осваивайте Bpium на практике")
     st.write("Изучайте материалы, решайте задания и отслеживайте результаты обучения.")
     st.info(
-        "Начните с раздела «Вход»: создайте учебный аккаунт и откройте «Курсы». "
+        "Откройте «Гостевая практика» для диагностики без регистрации. "
+        "Для сохранения прогресса создайте аккаунт в разделе «Вход» и откройте «Курсы». "
         "AI-функции и конструктор сценариев ещё разрабатываются."
     )
     st.subheader("Путь обучения")
@@ -62,6 +65,8 @@ if page == "Обзор":
         with column.container(border=True):
             st.subheader(title)
             st.write(description)
+elif page == "Гостевая практика":
+    guest(PILOT.with_name("foundation.json"))
 elif page == "Эксперимент Qwen":
     experiment(PILOT)
 elif page == "Состояние системы":
