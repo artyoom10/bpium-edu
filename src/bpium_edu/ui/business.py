@@ -65,6 +65,7 @@ def business(path: Path) -> None:
                 st.write(q.options[q.correct_index])
             st.write(q.explanation)
         st.caption("Чтобы изменить результат, отправьте исправленное решение.")
+        st.info("Чтобы проверить объяснение расчёта с помощью Qwen, откройте «Разбор решения».")
     if records:
         with st.expander("Результаты по кейсам"):
             for topic in course.topics:

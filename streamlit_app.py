@@ -18,6 +18,7 @@ from bpium_edu.ui.pages import (
     logout,
     search_materials,
 )
+from bpium_edu.ui.reasoning import reasoning
 from bpium_edu.ui.review import review_page
 
 PILOT = Path(__file__).resolve().parent / "content" / "colab-pilot.json"
@@ -31,6 +32,7 @@ with st.sidebar:
         [
             "Обзор",
             "Бизнес-кейсы",
+            "Разбор решения",
             "Гостевая практика",
             "Курсы",
             "Поиск",
@@ -70,6 +72,8 @@ if page == "Обзор":
 elif page == "Бизнес-кейсы":
     st.info("Чтобы сохранить попытки в профиле, откройте «Курсы» → «Бизнес-процессы в Bpium».")
     business(PILOT.with_name("business.json"))
+elif page == "Разбор решения":
+    reasoning(PILOT.parent)
 elif page == "Гостевая практика":
     guest(PILOT.with_name("foundation.json"))
 elif page == "Эксперимент Qwen":

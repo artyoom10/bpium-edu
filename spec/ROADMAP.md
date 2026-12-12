@@ -79,7 +79,7 @@ VERIFIED локально: 43 passed, включая learner/admin AppTest → H
 - [x] Проверять тесты детерминированно (multiple_choice, T03).
 - [x] Проверять целочисленные расчёты (numeric) по ключам с разбором.
 - [ ] Проверять JSON/граф структурно.
-- [ ] Реализовать LLM semantic evaluation.
+- [x] Реализовать LLM semantic evaluation для тренировки через Colab (ограничения KI-017).
 - [ ] Рассчитывать итоговый балл программно.
 - [x] Сохранять feedback (multiple_choice и numeric).
 - [ ] Сравнить оценки с экспертной разметкой.

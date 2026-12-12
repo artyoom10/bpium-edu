@@ -1,0 +1,20 @@
+[
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"b88d8655abe6270918f218817e8e1773d2dcfe521b0aeed19eac54e49bd687b8","support":[[818,202],[706,269],[731,223]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"1d8c4952b4238aca18824de505136ad32ced18c0c63f2601ab61ec4de0d17fe7","support":[[679,202],[679,202],[706,202]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"9230684c2db464713a4d35ff17a5f6cca0842d2b85e07d17e469ea60a8bfec0e","support":[[679,202],[500,202],[706,245]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"c7ad4ad7e3291689602c7f628af13fcd64590e516752297abe5cd7bffc1a24fb","support":[[679,165],[777,202],[798,223]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"2b70e4ddd7055dab832ded2ebd12dcfd3e1b77c373cefac3812cc5ca092f9609","support":[[593,202],[531,202],[651,245]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"ba7de8d58f56e245e4ce18a13538abd220ebc424d264e220d6aacca2579ff25c","support":[[500,165],[755,245],[679,245]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"e5790c7e2206f8c2554f537b88bf05515338f65c78480d4c36587c6f09d21784","support":[[867,202],[932,223],[852,223]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"946acfd97fbed910957bfba314d46fe0ec627e2e94eec19b909ad1e65021c2de","support":[[438,148],[651,182],[438,133]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"26f285bdba03e5ef6395e5e27b37face8e2dca9cf1d6c370a789eb09e2f6a8bf","support":[[593,202],[706,202],[531,182]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"cdf6f6fbfb5ca03304f56d766fc1da11e040b5792107b1f1185c7315b7aad83f","support":[[798,165],[593,182],[651,223]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"2801a10debf0821f75c7e8020de6eeba785d1344cfca63bad041e856d2adf929","support":[[818,223],[940,321],[593,223]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"2fc6950f0594b40aaf7047ff071b385c0f21a72dfb093d48f78628f1dba84147","support":[[378,148],[438,165],[622,182]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"167c882cc1dbe7eb20ef5c4c381563f75d50e97f068f319792d132ea97771b3d","support":[[818,202],[867,245],[731,202]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"904ade0661294a0785ae660dd2add35c1be6039d6e0de9f59715a13b75d52720","support":[[651,223],[622,223],[731,245]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"e8f184ffe9e41515ba5c06f6479f396a1f8d47eba40465484fbffd078d8dd7c3","support":[[349,133],[438,148],[593,165]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"3c8348755bf1e5dbff68e117c00a32db8ef863e1fcf2f9fd6086f204ede8673c","support":[[958,245],[915,223],[852,202]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"1da29246428e6d47166a64ffc0f1236d637e5f97ca647fbebb593f334c9b0482","support":[[852,182],[798,245],[731,223]]},
+  {"revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","version":"bpium-reasoning-v1","digest":"207d81a79da5d3368bd8f1a60e3e257ad5db9b9bd81ffe35a4bd434284c26703","support":[[531,182],[407,148],[798,223]]}
+]

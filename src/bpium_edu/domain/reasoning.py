@@ -79,3 +79,42 @@ def assess(case: BusinessCase, rubric: Rubric, answer: Solution, evidence: Evide
         amount_correct=answer.amount == case.questions[2].correct_value,
         criteria=tuple(verdict(pair) for pair in evidence.support),
     )
+
+
+@dataclass(frozen=True)
+class Pilot:
+    packets: dict[str, Evidence]
+    matches: int
+    errors: int
+    deferred: int
+    yes_a: int
+    yes_b: int
+
+    @property
+    def total(self) -> int:
+        return self.matches + self.errors + self.deferred
+
+
+def evaluate(rubrics: list[Rubric], captures: list[Evidence]) -> Pilot:
+    references = {r.digest(e.text): e.expected for r in rubrics for e in r.examples}
+    packets = {item.digest: item for item in captures}
+    if (
+        not references
+        or len(references) != sum(len(r.examples) for r in rubrics)
+        or len(packets) != len(captures)
+        or packets.keys() != references.keys()
+    ):
+        raise ValueError("Incomplete, stale or duplicate pilot data")
+    matches = errors = deferred = yes_a = yes_b = 0
+    for digest, expected in references.items():
+        for pair, label in zip(packets[digest].support, expected, strict=True):
+            yes_a += pair[0] > 500
+            yes_b += pair[1] > 500
+            result = verdict(pair)
+            if result == "review":
+                deferred += 1
+            elif (result == "met") == (label == "1"):
+                matches += 1
+            else:
+                errors += 1
+    return Pilot(packets, matches, errors, deferred, yes_a, yes_b)

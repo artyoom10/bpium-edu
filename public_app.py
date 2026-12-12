@@ -12,18 +12,21 @@ if str(ROOT / "src") not in sys.path:
 from bpium_edu.ui.business import business  # noqa: E402
 from bpium_edu.ui.experiment import experiment  # noqa: E402
 from bpium_edu.ui.guest import guest  # noqa: E402
+from bpium_edu.ui.reasoning import reasoning  # noqa: E402
 
 st.set_page_config(page_title="Bpium Edu · Практикум", page_icon="📘", layout="centered")
 with st.sidebar:
     st.title("Bpium Edu")
     st.caption("Учебный проект · КГЭУ")
-    page = st.radio("Раздел", ["Бизнес-кейсы", "Практикум", "Эксперимент Qwen"])
+    page = st.radio("Раздел", ["Бизнес-кейсы", "Разбор решения", "Практикум", "Эксперимент Qwen"])
     st.divider()
     st.write("Начните с бизнес-задачи или проверьте базовые знания в практикуме.")
     st.link_button("Код и тесты на GitHub", "https://github.com/artyoom10/bpium-edu")
 
 if page == "Бизнес-кейсы":
     business(ROOT / "content" / "business.json")
+elif page == "Разбор решения":
+    reasoning(ROOT / "content")
 elif page == "Практикум":
     guest(ROOT / "content" / "foundation.json")
 else:

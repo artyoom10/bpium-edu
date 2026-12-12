@@ -3,9 +3,19 @@ from pathlib import Path
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
+from streamlit.testing.v1 import AppTest
 
 from bpium_edu.domain.business import BusinessCourse
-from bpium_edu.domain.reasoning import PROMPT, REVISION, Evidence, Rubric, Solution, assess, verdict
+from bpium_edu.domain.reasoning import (
+    PROMPT,
+    REVISION,
+    Evidence,
+    Rubric,
+    Solution,
+    assess,
+    evaluate,
+    verdict,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = BusinessCourse.model_validate_json((ROOT / "content/business.json").read_bytes()).topics
@@ -76,3 +86,51 @@ def test_notebook_only_sends_solution_text_and_criterion_to_qwen():
             assert len(prompts) == 6
             assert all(a.text in p[-1]["content"] for p in prompts)
             assert prompts[0][0] != prompts[1][0]
+
+
+def test_real_pilot_counts_and_rejects_stale_results():
+    packets = TypeAdapter(list[Evidence]).validate_json(
+        (ROOT / "content/reasoning-pilot.json").read_bytes()
+    )
+    result = evaluate(RUBRICS, packets[::-1])
+    assert (result.total, result.matches, result.errors, result.deferred) == (54, 2, 0, 52)
+    assert (result.yes_a, result.yes_b) == (45, 0)
+    for bad in (packets[:-1], [*packets, packets[0]], [packets[1], *packets[1:]]):
+        with pytest.raises(ValueError):
+            evaluate(RUBRICS, bad)
+
+
+@pytest.mark.ui
+@pytest.mark.parametrize("filename", ["public_app.py", "streamlit_app.py"])
+def test_import_real_delivery_packet(filename):
+    app = AppTest.from_file(ROOT / filename, default_timeout=20).run()
+    app.sidebar.radio[0].set_value("Разбор решения").run()
+    assert not app.exception and "52 из 54" in app.info[0].value
+    app.selectbox[0].set_value(CASES[3].title).run()
+    app.main.radio[1].set_value(2).run()
+    assert app.metric[0].value == "0–2 из 4"
+    app.main.radio[0].set_value("Своё решение").run()
+    text = (
+        "Вместимость по массе составляет 8400 / 420 = 20 палет, при этом мест 24. "
+        "На 92 палеты нужно 5 рейсов. Я считал все рейсы по базовой ставке и получил 90 тысяч."
+    )
+    app.number_input[0].set_value(90000)
+    app.text_area[0].set_value(text).run()
+    assert json.loads(app.code[0].value) == {"code": "biz-delivery", "text": text}
+    assert len(app.checkbox) == 3 and not app.metric
+    # Single-answer Colab run on T4, separate from the 18-answer pilot.
+    packet = {
+        "revision": REVISION,
+        "version": PROMPT,
+        "digest": "5eb55cc3cd067670ad047adc9abc8134ca082f4c79570cadf5c6d3c123545ff3",
+        "support": [[798, 182], [835, 245], [798, 223]],
+    }
+    app.text_area[1].set_value(json.dumps({**packet, "score": 4})).run()
+    assert not app.metric and "Скопируйте" in app.warning[-1].value
+    app.text_area[1].set_value(json.dumps(packet)).run()
+    assert app.metric[0].value == "0–3 из 4"
+    app.number_input[0].set_value(94500).run()
+    assert app.metric[0].value == "1–4 из 4"
+    app.text_area[0].set_value(text + " Исправление.").run()
+    assert not app.exception and not app.metric
+    assert "другому тексту" in app.warning[-1].value
