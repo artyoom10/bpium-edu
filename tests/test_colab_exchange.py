@@ -8,10 +8,11 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from bpium_edu.services.colab import PUBLIC_MATERIALS, ColabResult
+from scripts.seed_content import content_id
 from tests.test_database import signup
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOT = json.loads((ROOT / "content/colab-pilot.json").read_text(encoding="utf-8"))
+CAPTURE = json.loads((ROOT / "content/colab-fields-v2.json").read_text(encoding="utf-8"))
 NOTEBOOK = json.loads((ROOT / "notebooks/Bpium_Edu_Generate.ipynb").read_text(encoding="utf-8"))
 CELLS = {
     c["id"]: compile("".join(c["source"]), c["id"], "exec")
@@ -21,11 +22,10 @@ CELLS = {
 
 
 def exchange(job):
-    namespace = {"MODEL": PILOT["model"], "VERSION": PILOT["revision"]}
+    namespace = {"MODEL": CAPTURE["model"], "VERSION": CAPTURE["revision"]}
     with patch("builtins.input", return_value=job):
         exec(CELLS["job"], namespace)
-    # Archived Qwen text is fixture data for the envelope, not a v2 model run.
-    namespace.update(generated_job=job, raw=PILOT["samples"]["baseline"][0]["raw"])
+    namespace.update(generated_job=job, raw=CAPTURE["raw"])
     exec(CELLS["pack"], namespace)
     return namespace
 
@@ -70,19 +70,21 @@ def test_colab_return_enters_review_only(live_db_api, database, db_client, monke
     app.sidebar.radio[0].set_value("Проверка заданий").run()
     app.radio[0].set_value("Генерация в Colab").run()
     assert not app.exception
-    app.selectbox[0].set_value("relations").run()
+    app.selectbox[0].set_value("fields").run()
+    app.select_slider[0].set_value(3).run()
     job = app.code[0].value
-    assert job == "relations:1:" + PUBLIC_MATERIALS["relations"]
+    assert job == CAPTURE["job"]
     scope = exchange(job)
     packed = scope["pack_result"](job, scope["raw"])
     body = ColabResult.model_validate_json(packed).model_dump()
+    assert body == CAPTURE
     url = base + "/colab"
     assert db_client.post(url, headers=learner, json=body).status_code == 403
     for extra, status in [
         ({"raw": "{}"}, 422),
         ({"revision": "other"}, 422),
         ({"status": "APPROVED"}, 422),
-        ({"job": job.replace("relations", "fields")}, 409),
+        ({"job": job.replace("fields", "relations")}, 409),
     ]:
         assert db_client.post(url, headers=admin, json={**body, **extra}).status_code == status
 
@@ -91,14 +93,26 @@ def test_colab_return_enters_review_only(live_db_api, database, db_client, monke
         next(b for b in app.button if b.label == "Добавить результат в черновики").click().run()
         assert not app.exception
 
-    send(packed.replace(":1:", ":3:"))
+    send(packed.replace(":3:", ":1:"))
     assert "не совпадает" in app.warning[0].value
+    tasks_url = f"/api/v1/topics/{content_id('fields')}/tasks"
+    before = db_client.get(tasks_url, headers=learner).json()
+    assert len(before) == 2
     send(packed)
     assert "Черновик сохранён" in app.success[0].value
     draft = db_client.get(base, headers=admin).json()[0]
     assert draft["status"] == "DRAFT" and draft["task_id"] is None
     assert draft["prompt_version"] == body["prompt_version"]
-    assert draft["difficulty"] == 1
+    assert draft["difficulty"] == 3
     assert draft["competency_id"] == next(
-        t["competency_id"] for t in targets if t["code"] == "relations"
+        t["competency_id"] for t in targets if t["code"] == "fields"
     )
+    assert db_client.get(tasks_url, headers=learner).json() == before
+    app.radio[0].set_value("Черновики").run()
+    assert app.selectbox[0].value == draft["id"]
+    app.text_input[-1].set_value("В условии нет требования указать дату")
+    next(b for b in app.button if b.label == "Отклонить").click().run()
+    assert "отклонено" in app.success[0].value
+    rejected = db_client.get(base + "?status=REJECTED", headers=admin).json()[0]
+    assert rejected["id"] == draft["id"] and rejected["task_id"] is None
+    assert db_client.get(tasks_url, headers=learner).json() == before

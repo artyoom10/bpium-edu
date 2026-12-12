@@ -58,12 +58,21 @@ def test_admin_authorization_and_draft_visibility(database, db_client):
     response = db_client.post("/api/v1/admin/courses", json=course, headers=admin_headers)
     assert response.status_code == 201
     course_id = response.json()["id"]
-    assert course_id not in {
-        row["id"] for row in db_client.get("/api/v1/courses", headers=learner_headers).json()
-    }
-    assert course_id in {
-        row["id"] for row in db_client.get("/api/v1/courses", headers=admin_headers).json()
-    }
+
+    def visible(headers):
+        # Archived courses accumulate across runs on the persistent test database.
+        for offset in range(0, 10001, 50):
+            page = db_client.get("/api/v1/courses", params={"offset": offset}, headers=headers)
+            assert page.status_code == 200
+            rows = page.json()
+            if any(row["id"] == course_id for row in rows):
+                return True
+            if len(rows) < 50:
+                return False
+        pytest.fail("Test catalogue exceeds API pagination limit")
+
+    assert not visible(learner_headers)
+    assert visible(admin_headers)
     assert (
         db_client.post("/api/v1/admin/courses", json=course, headers=admin_headers).status_code
         == 409

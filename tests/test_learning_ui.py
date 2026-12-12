@@ -63,7 +63,7 @@ def test_admin_ui_edits_and_unpublishes_curriculum(live_db_api, database, db_cli
     app.session_state["session_token"] = headers["Authorization"].removeprefix("Bearer ")
     app.run()
     app.sidebar.radio[0].set_value("Администрирование").run()
-    slug = "aaa-ui-" + uuid4().hex
+    slug = "zz-ui-" + uuid4().hex
     app.text_input[0].set_value("UI учебный курс")
     app.text_input[1].set_value(slug)
     app.checkbox[0].check()
@@ -71,7 +71,10 @@ def test_admin_ui_edits_and_unpublishes_curriculum(live_db_api, database, db_cli
     assert not app.exception
     assert any("Курс сохранён" in item.value for item in app.success)
     course = database.owner.execute("select id from courses where slug=%s", (slug,)).fetchone()[0]
-    app.run()
+    preceding = database.owner.execute(
+        "select count(*) from courses where slug < %s", (slug,)
+    ).fetchone()[0]
+    app.number_input[0].set_value(1 + preceding // 50).run()
     app.selectbox[0].set_value(str(course)).run()
     assert not app.exception
     app.text_input[0].set_value("UI исправленный курс")
