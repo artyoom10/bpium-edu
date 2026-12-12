@@ -1,8 +1,8 @@
 # NEXT_STEPS.md
 
 1. Проверить Git/status/remote и результат последнего GitHub Actions run.
-   T02 e435b70: SUCCESS, run 48384725019; T03 локально 43 passed.
-2. T04: расширить реестр источников, реализовать retrieval с provenance и оценку поиска.
+   T03 771bbef прошёл CI 48388361896, T04 локально 47 passed.
+2. T04: сравнить E5 с лексическим поиском, расширить набор независимых запросов.
    Начальные материалы: content/foundation.json и docs/research/content-provenance.md.
 3. T05: отдельный ML Gateway, реальный baseline, schema validation и модерация;
    шесть готовых вопросов не являются результатом модели или evaluation dataset.

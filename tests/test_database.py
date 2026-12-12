@@ -114,7 +114,10 @@ def test_postgres_rls_progress_isolation_and_no_self_promotion(database, db_clie
 
 
 def test_migration_replay_is_safe(database):
-    assert database.owner.execute("select count(*) from schema_migrations").fetchone()[0] == 2
+    from scripts.local_db import ROOT
+
+    versions = database.owner.execute("select version from schema_migrations").fetchall()
+    assert {row[0] for row in versions} == {p.name for p in (ROOT / "migrations").glob("*.sql")}
     from bpium_edu.repositories.postgres import PostgresRepository
 
     assert PostgresRepository(database.settings).health()

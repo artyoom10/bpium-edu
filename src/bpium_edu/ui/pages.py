@@ -6,6 +6,7 @@ import streamlit as st
 from bpium_edu.domain.users import User
 from bpium_edu.schemas.auth import Session
 from bpium_edu.schemas.curriculum import Attempt, Course, Progress, Task, Topic
+from bpium_edu.schemas.search import SearchResults
 from bpium_edu.ui.client import APIClient, BackendUnavailable
 
 
@@ -219,6 +220,34 @@ def clear_session() -> None:
     for key in list(st.session_state):
         if key == "session_token" or key.startswith(("feedback_", "pending_", "answer_")):
             del st.session_state[key]
+
+
+def search_materials(client: APIClient, token: str) -> None:
+    from urllib.parse import urlencode
+
+    st.title("Поиск по материалам")
+    st.caption("Поиск по словам в опубликованных материалах. Ответы AI пока не генерируются.")
+    with st.form("material_search"):
+        query = st.text_input(
+            "Что найти?", max_chars=300, placeholder="Например: обязательное поле"
+        )
+        submitted = st.form_submit_button("Найти")
+    if not submitted:
+        return
+    if len(query.strip()) < 2:
+        st.warning("Введите хотя бы два символа.")
+        return
+    results = client.request(
+        "GET", "materials/search?" + urlencode({"q": query.strip()}), SearchResults, token=token
+    )
+    if not results.fragments:
+        st.info("Подходящих фрагментов нет. Попробуйте другие ключевые слова.")
+    for fragment in results.fragments:
+        with st.container(border=True):
+            st.subheader(fragment.title)
+            st.write(fragment.content)
+            st.link_button("Источник Bpium", str(fragment.source_url), key=f"result_{fragment.id}")
+            st.caption(f"Сверено: {fragment.verified_at}. Учебный пересказ источника.")
 
 
 def logout(client: APIClient, token: str) -> None:

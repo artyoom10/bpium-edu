@@ -85,3 +85,13 @@
   страница открыта в браузере; визуально подтверждены обзор и статус API/PostgreSQL.
 - ML/RAG/fine-tuning/публичный deploy не тестировались: реализации пока нет.
   T03 CI будет проверен отдельно после commit/push. Starlette warning остаётся.
+
+## 2026-12-12 — T03 CI и T04 после 771bbef
+- [CI 771bbef](https://github.com/artyoom10/bpium-edu/actions/runs/48388361896) прошёл все три задания.
+- Windows, Python 3.12, PostgreSQL 17.12. `uv run pytest -q --tb=short` — 47 passed,
+  0 failed/skipped, 48.07 s. Ruff check и format --check прошли. Одно предупреждение Starlette.
+- `uv run pytest tests/test_search.py -q --tb=short` — 4 passed. Проверены HTTP,
+  Streamlit, обновление и видимость индекса, границы запроса, Unicode и длинные фрагменты.
+  Hit@3 по теме 9/9, пустая выдача 3/3 на посторонних запросах. Набор авторский.
+- Миграция 004 исправила пропуск «серийный номер» в локали C без изменения
+  уже применённой 003. Обе миграции выполнены на основной и тестовой БД.

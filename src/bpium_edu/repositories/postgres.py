@@ -17,6 +17,7 @@ from bpium_edu.schemas.curriculum import (
     Topic,
     TopicCreate,
 )
+from bpium_edu.schemas.search import SearchResults, SourceFragment
 
 
 class StorageUnavailable(Exception):
@@ -236,3 +237,20 @@ class PostgresRepository:
                 (actor,),
             ).fetchall()
         return [Progress.model_validate(row) for row in rows]
+
+    def search(self, actor: UUID, query: str, limit: int = 5) -> SearchResults:
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                "select m.id,m.topic_id,m.title,m.content,t.source_url,t.verified_at,"
+                "encode(sha256(convert_to(t.title || E'\\n' || t.body,'UTF8')),'hex') "
+                "as content_sha256,ts_rank_cd(m.search_vector,q.query) as rank "
+                "from material_chunks m join topics t on t.id=m.topic_id "
+                "cross join websearch_to_tsquery('russian',"
+                "public.search_normalize(%s)) as q(query) "
+                "where m.search_vector @@ q.query "
+                "and numnode(q.query)>0 and querytree(q.query)<>'T' "
+                "and m.content not like 'Дополнительный источник: %%' "
+                "order by rank desc,m.topic_id,m.position limit %s",
+                (query, limit),
+            ).fetchall()
+        return SearchResults(fragments=[SourceFragment.model_validate(row) for row in rows])

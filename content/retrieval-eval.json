@@ -1,0 +1,18 @@
+{
+  "version": "2026-12-09",
+  "purpose": "Small author-written lexical retrieval check, not an independent ML benchmark",
+  "cases": [
+    {"query": "каталоги записи", "topic": "catalogs"},
+    {"query": "серийный номер", "topic": "catalogs"},
+    {"query": "карточка", "topic": "catalogs"},
+    {"query": "обязательное поле", "topic": "fields"},
+    {"query": "количество учебников", "topic": "fields"},
+    {"query": "тип данных", "topic": "fields"},
+    {"query": "множественный выбор", "topic": "relations"},
+    {"query": "ссылка", "topic": "relations"},
+    {"query": "связанный каталог", "topic": "relations"},
+    {"query": "квантовая телепортация", "topic": null},
+    {"query": "аэродинамика самолёта", "topic": null},
+    {"query": "фотосинтез хлоропласта", "topic": null}
+  ]
+}

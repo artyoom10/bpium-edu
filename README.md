@@ -57,6 +57,10 @@ uv run python -m scripts.manage_users <логин> admin
 На чистой установке загрузите начальный курс после миграций:
 `uv run python -m scripts.seed_content`. Повторный запуск сохраняет существующие записи.
 Контент и источники: [provenance](docs/research/content-provenance.md).
+После обновления проекта запустите БД и примените новые миграции
+через `uv run python scripts/local_db.py migrate` перед стартом API.
+В разделе «Поиск» можно найти фрагменты по словам и перейти к источнику.
+[Методика проверки](docs/research/retrieval.md).
 
 Открыть в UI «Состояние системы»: выполняется настоящий HTTP-запрос.
 `GET /health` — только liveness, `GET /ready` проверяет реальную БД (200/503).

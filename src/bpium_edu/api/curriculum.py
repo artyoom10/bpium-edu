@@ -16,6 +16,7 @@ from bpium_edu.schemas.curriculum import (
     Topic,
     TopicCreate,
 )
+from bpium_edu.schemas.search import SearchResults
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_api_key)])
 Repository = Annotated[PostgresRepository, Depends(get_repository)]
@@ -92,3 +93,13 @@ def attempts(user: Learner, repository: Repository, offset: int = Query(default=
 @router.get("/progress", response_model=list[Progress], tags=["learning"])
 def progress(user: Learner, repository: Repository):
     return repository.progress(user.id)
+
+
+@router.get("/materials/search", response_model=SearchResults, tags=["search"])
+def search(
+    user: Learner,
+    repository: Repository,
+    q: str = Query(min_length=2, max_length=300),
+    limit: int = Query(default=5, ge=1, le=10),
+):
+    return repository.search(user.id, q.strip(), limit)

@@ -4,7 +4,15 @@ from pydantic import ValidationError
 from bpium_edu.core.config import UISettings
 from bpium_edu.domain.users import User
 from bpium_edu.ui.client import APIClient, BackendUnavailable
-from bpium_edu.ui.pages import account, admin, catalog, clear_session, history, logout
+from bpium_edu.ui.pages import (
+    account,
+    admin,
+    catalog,
+    clear_session,
+    history,
+    logout,
+    search_materials,
+)
 
 st.set_page_config(page_title="Bpium Edu", page_icon="📘", layout="wide")
 with st.sidebar:
@@ -12,7 +20,15 @@ with st.sidebar:
     st.caption("Учебная платформа по Bpium")
     page = st.radio(
         "Раздел",
-        ["Обзор", "Курсы", "Мой прогресс", "Вход", "Администрирование", "Состояние системы"],
+        [
+            "Обзор",
+            "Курсы",
+            "Поиск",
+            "Мой прогресс",
+            "Вход",
+            "Администрирование",
+            "Состояние системы",
+        ],
     )
     st.divider()
     st.caption("Индивидуальный проект · КГЭУ")
@@ -78,6 +94,8 @@ else:
                 catalog(client, token)
             elif page == "Мой прогресс":
                 history(client, token)
+            elif page == "Поиск":
+                search_materials(client, token)
             elif page == "Администрирование":
                 admin(client, token, user)
             else:
