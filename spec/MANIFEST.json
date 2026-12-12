@@ -2,7 +2,7 @@
   "project": "Bpium Edu",
   "repository": "https://github.com/artyoom10/bpium-edu",
   "created": "2026-12-07",
-  "status": "T01-T03 verified including CI. T04 lexical retrieval tested. Semantic retrieval, ML and deployment pending.",
+  "status": "T01-T03 verified. T04 lexical search tested. Colab QLoRA pilot executed. Live ML integration and deployment pending.",
   "files": [
     "ACCEPTANCE_CRITERIA.md",
     "AGENTS.md",

@@ -1,9 +1,12 @@
+from pathlib import Path
+
 import streamlit as st
 from pydantic import ValidationError
 
 from bpium_edu.core.config import UISettings
 from bpium_edu.domain.users import User
 from bpium_edu.ui.client import APIClient, BackendUnavailable
+from bpium_edu.ui.experiment import experiment
 from bpium_edu.ui.pages import (
     account,
     admin,
@@ -25,6 +28,7 @@ with st.sidebar:
             "Курсы",
             "Поиск",
             "Мой прогресс",
+            "Эксперимент Qwen",
             "Вход",
             "Администрирование",
             "Состояние системы",
@@ -46,14 +50,16 @@ if page == "Обзор":
         ["01 · Изучить", "02 · Попрактиковаться", "03 · Закрепить"],
         [
             "Материалы с проверенными источниками Bpium.",
-            "Задания и моделирование фрагментов сценариев.",
-            "Обратная связь и рекомендации по навыкам.",
+            "Решите шесть вопросов по каталогам, полям и связям.",
+            "Разберите ошибки и проверьте прогресс по каждой теме.",
         ],
         strict=True,
     ):
         with column.container(border=True):
             st.subheader(title)
             st.write(description)
+elif page == "Эксперимент Qwen":
+    experiment(Path(__file__).resolve().parent / "content" / "colab-pilot.json")
 elif page == "Состояние системы":
     st.title("Состояние системы")
     st.caption("Проверка выполняет настоящий HTTP-запрос к отдельному FastAPI.")
@@ -74,7 +80,7 @@ elif page == "Состояние системы":
             st.success("PostgreSQL доступен. Данные сохраняются на сервере.")
         else:
             st.warning("Хранилище недоступно. Проверьте запуск локальной PostgreSQL.")
-        st.info("ML не подключён. Ответы модели не генерируются.")
+        st.info("Генерация онлайн не подключена. Запись запуска доступна в «Эксперимент Qwen».")
         st.caption(f"Выбранный режим ML: {result.ml_mode}")
 else:
     try:

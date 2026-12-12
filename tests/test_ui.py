@@ -7,6 +7,20 @@ APP_PATH = Path(__file__).resolve().parents[1] / "streamlit_app.py"
 
 
 @pytest.mark.ui
+def test_archived_experiment_can_be_demonstrated_offline(monkeypatch):
+    monkeypatch.setenv("BPIUM_BACKEND_URL", "http://127.0.0.1:1")
+    app = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    app.sidebar.radio[0].set_value("Эксперимент Qwen").run()
+    assert not app.exception
+    assert "вариант 3" in app.warning[0].value
+    assert len(app.code) == 2 and app.code[0].value != app.code[1].value
+    app.radio[0].set_value("Множественный выбор").run()
+    assert not app.exception
+    assert "нет точного ответа" in app.warning[0].value
+    assert all("множество выбора" in block.value for block in app.code)
+
+
+@pytest.mark.ui
 def test_overview_explains_current_scope():
     app = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not app.exception

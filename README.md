@@ -4,7 +4,8 @@
 [Открыть эксперимент Qwen в Colab](https://colab.research.google.com/github/artyoom10/bpium-edu/blob/main/notebooks/Bpium_Edu_QLoRA.ipynb)
 или [прочитать ноутбук](notebooks/Bpium_Edu_QLoRA.ipynb).
 Пилот использует 6 вопросов и бесплатную среду GPU при её доступности.
-Результат эксперимента не подключается к приложению автоматически.
+[Результаты запуска на Tesla T4](docs/research/colab-pilot.md) доступны
+в разделе «Эксперимент Qwen» без подключения к Colab. Онлайн-генерации пока нет.
 Требования: [spec/PROJECT_SPEC.md](spec/PROJECT_SPEC.md), правила: [spec/AGENTS.md](spec/AGENTS.md).
 
 Работает учебный цикл Streamlit → FastAPI → локальный PostgreSQL: регистрация,
