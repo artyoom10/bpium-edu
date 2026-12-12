@@ -6,6 +6,7 @@
 Пилот использует 6 вопросов и бесплатную среду GPU при её доступности.
 [Результаты запуска на Tesla T4](docs/research/colab-pilot.md) доступны
 в разделе «Эксперимент Qwen» без подключения к Colab. Онлайн-генерации пока нет.
+[Сценарий показа на пять минут](docs/defense-demo.md).
 Требования: [spec/PROJECT_SPEC.md](spec/PROJECT_SPEC.md), правила: [spec/AGENTS.md](spec/AGENTS.md).
 
 Работает учебный цикл Streamlit → FastAPI → локальный PostgreSQL: регистрация,

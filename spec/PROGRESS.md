@@ -30,6 +30,8 @@
 - Браузер: обзор и страница состояния; реальная связь UI/API/БД подтверждена.
   Полный учебный/admin сценарии проверены Streamlit AppTest с реальным HTTP и БД.
 - CI e435b70: https://github.com/artyoom10/bpium-edu/actions/runs/48384725019 — SUCCESS.
+- CI 8a225d3 прошёл на Windows, Linux и PostgreSQL. Для репетиции подготовлен
+  [сценарий показа](../docs/defense-demo.md). Учебная часть проверена AppTest с БД.
 
 ## Ограничения
 Публичный deploy, диагностика, другие типы заданий, редактор заданий, RAG,

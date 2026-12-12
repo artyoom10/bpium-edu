@@ -117,3 +117,12 @@
   45,60 с. Одно предупреждение Starlette. Ruff check и format --check прошли,
   nbformat v4 валиден. В Chrome и AppTest проверено переключение двух сравнений
   в разделе «Эксперимент Qwen». Страница показывает архивные результаты.
+
+## 2026-12-12 — репетиция
+- [CI 8a225d3](https://github.com/artyoom10/bpium-edu/actions/runs/48947817064) — все три задания SUCCESS.
+- Расширенный `uv run pytest -q tests/test_learning_ui.py::test_ui_signup_login_answer_history_logout --tb=short`
+  прошёл за 9,96 с. На новом учебном аккаунте в bpium_test проверены ошибка,
+  новая попытка с исправлением, две записи истории, 50% освоения, поиск
+  «серийный номер» и выход. Ruff и четыре локальные ссылки сценария проверены.
+- Основная bpium_edu занимает 8790 kB по pg_database_size, опубликованы 1 курс,
+  3 темы и 6 заданий. Размер не включает установочные файлы PostgreSQL и ML.

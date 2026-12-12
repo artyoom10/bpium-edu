@@ -32,14 +32,23 @@ def test_ui_signup_login_answer_history_logout(live_db_api, monkeypatch):
     app.sidebar.radio[0].set_value("Курсы").run()
     assert not app.exception
     app.selectbox[0].set_value(str(content_id("bpium-foundation"))).run()
-    app.radio(key="answer_" + str(content_id("catalogs-question-0"))).set_value(0)
-    submit = next(button for button in app.button if button.label == "Проверить ответ")
-    submit.click().run()
+    task = str(content_id("catalogs-question-0"))
+    app.radio(key="answer_" + task).set_value(1)
+    app.button(key="submit_" + task).click().run()
+    assert any("Результат: 0 из 1" in item.value for item in app.warning)
+    app.button(key="retry_" + task).click().run()
+    app.radio(key="answer_" + task).set_value(0)
+    app.button(key="submit_" + task).click().run()
     assert not app.exception
     assert any("Результат: 1 из 1" in item.value for item in app.success)
     app.sidebar.radio[0].set_value("Мой прогресс").run()
     assert not app.exception
-    assert app.expander
+    assert len(app.expander) == 2
+    assert any("50% · попыток: 2" in item.proto.text for item in app.get("progress"))
+    app.sidebar.radio[0].set_value("Поиск").run()
+    app.text_input[0].set_value("серийный номер")
+    next(b for b in app.button if b.label == "Найти").click().run()
+    assert any(item.value == "Каталоги и записи" for item in app.subheader)
     app.sidebar.button[0].click().run()
     assert not app.exception
     assert any("Войдите" in item.value for item in app.info)
