@@ -15,6 +15,9 @@ junit.xml
 .streamlit/secrets.toml
 *.log
 *.db
+*.dump
+*.backup
+*.pgpass
 *.sqlite*
 *.pem
 *.key

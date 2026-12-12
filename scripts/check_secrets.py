@@ -14,16 +14,29 @@ PATTERNS = (
     rb"eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}",
     rb"(?i)(?:postgres(?:ql)?://)[^\s:/]+:[^\s@]+@",
 )
-BLOCKED_SUFFIXES = {".db", ".sqlite", ".sqlite3", ".gguf", ".safetensors", ".pt", ".pth"}
+BLOCKED_SUFFIXES = {
+    ".db",
+    ".sqlite",
+    ".sqlite3",
+    ".gguf",
+    ".safetensors",
+    ".pt",
+    ".pth",
+    ".dump",
+    ".backup",
+    ".pgpass",
+}
 
 
 def problems(path: str, content: bytes) -> list[str]:
     file = PurePosixPath(path)
     issues = []
     if (file.name.startswith(".env") and file.name != ".env.example") or (
-        file.name == "secrets.toml" or file.suffix in BLOCKED_SUFFIXES
+        file.name == "secrets.toml" or file.suffix.lower() in BLOCKED_SUFFIXES
     ):
         issues.append("forbidden file")
+    if content.startswith(b"PGDMP"):
+        issues.append("PostgreSQL backup")
     if any(
         part in {".venv", ".local", "pgdata", "__pycache__", "checkpoints", "node_modules"}
         for part in file.parts
