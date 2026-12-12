@@ -55,6 +55,8 @@ VERIFIED локально: 43 passed, включая learner/admin AppTest → H
 - [ ] Проверить лицензии, русский язык, размер и Colab compatibility.
 - [ ] Реализовать ML Gateway и mock provider.
 - [x] Реализовать baseline generation в Colab.
+- [x] Передавать код задания в отдельный ноутбук и принимать JSON в очередь.
+- [ ] Проверить отдельный ноутбук одного вопроса на GPU с возвратом результата.
 - [x] Валидировать выходную структуру вопросов с выбором ответа.
 - [x] Реализовать модерацию DRAFT/REVIEWED/APPROVED/REJECTED для multiple_choice.
 - [ ] Подготовить evaluation dataset.

@@ -4,12 +4,15 @@ import json
 from pathlib import Path
 
 import streamlit as st
+from pydantic import ValidationError
 
 from bpium_edu.domain.users import User
 from bpium_edu.schemas.review import Review, ReviewTarget
+from bpium_edu.services.colab import PUBLIC_MATERIALS, ColabResult
 from bpium_edu.ui.client import APIClient, BackendUnavailable
 
 QUEUE = "admin/reviews"
+COLAB = "Генерация в Colab"
 LABELS = {
     "DRAFT": "Черновики",
     "REVIEWED": "Проверены",
@@ -89,6 +92,49 @@ def _import(client: APIClient, token: str, targets: dict[str, ReviewTarget], pil
             _notice("Черновик сохранён. Откройте «Черновики» для сверки.")
 
 
+def _colab(client: APIClient, token: str, targets: dict[str, ReviewTarget]):
+    available = {
+        t.code: t for t in targets.values() if PUBLIC_MATERIALS.get(t.code) == t.material_hash
+    }
+    if not available:
+        st.info("Для генерации нужны исходные опубликованные темы курса «Основы Bpium».")
+        return
+    st.subheader("Новый вопрос с помощью Qwen")
+    st.write(
+        "Выберите тему и сложность. Скопируйте код в первую ячейку ноутбука. "
+        "Модель работает на GPU в Colab. Если бесплатная квота исчерпана, "
+        "вернитесь позже или используйте уже сохранённые вопросы."
+    )
+    code = st.selectbox("Тема", list(available), format_func=lambda k: available[k].topic)
+    level = st.select_slider(
+        "Сложность", options=[1, 2, 3, 4, 5], help="От узнавания понятия до поиска ошибки"
+    )
+    job = f"{code}:{level}:{available[code].material_hash}"
+    st.code(job, language=None, wrap_lines=True)
+    st.caption("Код содержит тему, уровень и контрольную сумму открытого материала.")
+    st.link_button(
+        "Открыть ноутбук генерации",
+        "https://colab.research.google.com/github/artyoom10/bpium-edu/blob/main/"
+        "notebooks/Bpium_Edu_Generate.ipynb",
+    )
+    with st.form("colab_" + job):
+        response = st.text_area(
+            "Результат Colab", max_chars=14000, help="Скопируйте JSON из последней ячейки."
+        )
+        if not st.form_submit_button("Добавить результат в черновики"):
+            return
+    try:
+        result = ColabResult.model_validate_json(response)
+    except ValidationError:
+        st.warning("Нужна полная строка JSON из последней ячейки ноутбука генерации.")
+        return
+    if result.job != job:
+        st.warning("Код задания не совпадает. Сверьте тему, сложность и версию материала.")
+        return
+    client.request("POST", QUEUE + "/colab", Review, token=token, payload=result.model_dump())
+    _notice("Черновик сохранён. Проверьте варианты и ключ по источнику.")
+
+
 def _inspect(client: APIClient, token: str, item: Review):
     question = item.question
     st.link_button("Первоисточник", str(item.source_url))
@@ -151,12 +197,15 @@ def review_page(client: APIClient, token: str, user: User, pilot: Path):
         return
     if message := st.session_state.pop("review_notice", None):
         st.success(message)
-    mode = st.radio("Очередь", ["Импорт", *LABELS.values()], horizontal=True)
+    mode = st.radio("Очередь", ["Импорт", COLAB, *LABELS.values()], horizontal=True)
     try:
         targets = {
             str(t.competency_id): t
             for t in client.request("GET", QUEUE + "/targets", list[ReviewTarget], token=token)
         }
+        if mode == COLAB:
+            _colab(client, token, targets)
+            return
         if mode == "Импорт":
             _import(client, token, targets, pilot)
             return

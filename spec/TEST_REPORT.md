@@ -139,3 +139,14 @@
   Ruff check и format --check прошли. Миграция 005 применена к bpium_edu.
   После перезапуска API /ready вернул ready, OpenAPI содержит пути модерации,
   запрос очереди без пользовательской сессии получил 401, Streamlit health — 200.
+
+## 2026-12-12 — T05, передача задания и импорт после 676352e
+- [CI 676352e](https://github.com/artyoom10/bpium-edu/actions/runs/49008198108) — SUCCESS.
+- `uv run pytest -q --tb=short` — 65 passed, KI-010. Ruff check и format --check
+  прошли. После перезапуска API /ready вернул ready, новый путь /admin/reviews/colab
+  присутствует в OpenAPI, Streamlit health — 200.
+- tests/test_colab_exchange.py компилирует все ячейки, исполняет ввод и упаковку,
+  сверяет материалы трёх тем и проверяет возврат в DRAFT через AppTest/HTTP/БД.
+  Проверены отказ студенту, некорректный JSON вопроса, подмена модели, темы
+  и статуса, смена кода после генерации. Для упаковки взят архивный текст Qwen.
+  Этот прогон не проверяет GPU и качество нового промпта.

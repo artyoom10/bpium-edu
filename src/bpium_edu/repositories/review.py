@@ -12,8 +12,8 @@ from bpium_edu.schemas.generation import parse_draft
 from bpium_edu.schemas.review import Decision, NewDraft, Review, ReviewTarget, Status
 
 TARGETS = """
-    select k.id as competency_id, k.title as competency, c.title as course, t.title as topic,
-        t.source_url, t.verified_at, private.material_hash(t) as material_hash
+    select k.id as competency_id, k.code, k.title as competency, c.title as course,
+        t.title as topic, t.source_url, t.verified_at, private.material_hash(t) as material_hash
     from competencies k join topics t on t.id=k.topic_id join courses c on c.id=t.course_id
     where t.published and c.published and t.source_url is not null and t.verified_at is not null
 """

@@ -11,6 +11,7 @@ Status = Literal["DRAFT", "REVIEWED", "APPROVED", "REJECTED"]
 
 class ReviewTarget(BaseModel):
     competency_id: UUID
+    code: str
     course: str
     topic: str
     competency: str

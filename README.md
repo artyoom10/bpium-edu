@@ -7,6 +7,9 @@
 [Результаты запуска на Tesla T4](docs/research/colab-pilot.md) доступны
 в разделе «Эксперимент Qwen» без подключения к Colab. Онлайн-генерации пока нет.
 [Сценарий показа на пять минут](docs/defense-demo.md).
+Чтобы составить один новый вопрос без обучения, откройте «Проверка заданий»
+→ «Генерация в Colab» и [ноутбук одного вопроса](https://colab.research.google.com/github/artyoom10/bpium-edu/blob/main/notebooks/Bpium_Edu_Generate.ipynb).
+Обмен ручной, нужен доступ к бесплатному GPU. [Порядок действий](docs/question-review.md).
 Требования: [spec/PROJECT_SPEC.md](spec/PROJECT_SPEC.md), правила: [spec/AGENTS.md](spec/AGENTS.md).
 
 Работает учебный цикл Streamlit → FastAPI → локальный PostgreSQL: регистрация,
