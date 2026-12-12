@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-09",
+  "version": "2026-12-12",
   "purpose": "Small author-written lexical retrieval check, not an independent ML benchmark",
   "cases": [
     {"query": "каталоги записи", "topic": "catalogs"},
@@ -11,6 +11,12 @@
     {"query": "множественный выбор", "topic": "relations"},
     {"query": "ссылка", "topic": "relations"},
     {"query": "связанный каталог", "topic": "relations"},
+    {"query": "замена датчиков", "topic": "biz-purchase"},
+    {"query": "страховой запас", "topic": "biz-stock"},
+    {"query": "повторный импорт", "topic": "biz-cash"},
+    {"query": "рейс палеты", "topic": "biz-delivery"},
+    {"query": "обратная доставка", "topic": "biz-margin"},
+    {"query": "порог компенсации", "topic": "biz-returns"},
     {"query": "квантовая телепортация", "topic": null},
     {"query": "аэродинамика самолёта", "topic": null},
     {"query": "фотосинтез хлоропласта", "topic": null}

@@ -95,6 +95,7 @@ class PostgresRepository:
             conn.execute("select id from public.courses limit 0")
             conn.execute("select id from public.tasks limit 0")
             conn.execute("select id from private.question_reviews limit 0")
+            conn.execute("select answer_value from public.task_attempts limit 0")
         return True
 
     def register(self, username: str, password_hash: str) -> UUID:
@@ -214,8 +215,8 @@ class PostgresRepository:
     def submit(self, actor: UUID, task_id: UUID, submission: Submission) -> Attempt:
         with self.connection(actor) as conn:
             row = conn.execute(
-                "select * from private.submit_answer(%s,%s,%s)",
-                (task_id, submission.answer_index, submission.request_id),
+                "select * from private.submit_task(%s,%s,%s,%s)",
+                (task_id, submission.answer_index, submission.answer_value, submission.request_id),
             ).fetchone()
         return Attempt.model_validate(row)
 

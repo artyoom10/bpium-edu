@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from bpium_edu.core.config import UISettings
 from bpium_edu.domain.users import User
+from bpium_edu.ui.business import business
 from bpium_edu.ui.client import APIClient, BackendUnavailable
 from bpium_edu.ui.experiment import experiment
 from bpium_edu.ui.guest import guest
@@ -29,6 +30,7 @@ with st.sidebar:
         "Раздел",
         [
             "Обзор",
+            "Бизнес-кейсы",
             "Гостевая практика",
             "Курсы",
             "Поиск",
@@ -47,7 +49,7 @@ if page == "Обзор":
     st.title("Осваивайте Bpium на практике")
     st.write("Изучайте материалы, решайте задания и отслеживайте результаты обучения.")
     st.info(
-        "Откройте «Гостевая практика» для диагностики без регистрации. "
+        "Откройте «Бизнес-кейсы» для сложной практики или «Гостевая практика» для диагностики. "
         "Для сохранения прогресса создайте аккаунт в разделе «Вход» и откройте «Курсы». "
         "AI-функции и конструктор сценариев ещё разрабатываются."
     )
@@ -57,7 +59,7 @@ if page == "Обзор":
         ["01 · Изучить", "02 · Попрактиковаться", "03 · Закрепить"],
         [
             "Материалы с проверенными источниками Bpium.",
-            "Решите задания по каталогам, полям и связям.",
+            "Разберите закупки, склад, отчётность и логистику.",
             "Разберите ошибки и проверьте прогресс по каждой теме.",
         ],
         strict=True,
@@ -65,6 +67,9 @@ if page == "Обзор":
         with column.container(border=True):
             st.subheader(title)
             st.write(description)
+elif page == "Бизнес-кейсы":
+    st.info("Чтобы сохранить попытки в профиле, откройте «Курсы» → «Бизнес-процессы в Bpium».")
+    business(PILOT.with_name("business.json"))
 elif page == "Гостевая практика":
     guest(PILOT.with_name("foundation.json"))
 elif page == "Эксперимент Qwen":

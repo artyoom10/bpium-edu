@@ -16,7 +16,13 @@ def content_id(key: str):
 
 
 def seed(conn: psycopg.Connection) -> None:
-    data = json.loads((ROOT / "content/foundation.json").read_text(encoding="utf-8"))
+    with conn.transaction():
+        for filename in ("foundation.json", "business.json"):
+            data = json.loads((ROOT / "content" / filename).read_text(encoding="utf-8"))
+            seed_course(conn, data)
+
+
+def seed_course(conn: psycopg.Connection, data: dict) -> None:
     course = data["course"]
     course_id = content_id(course["slug"])
     with conn.transaction():
@@ -54,25 +60,33 @@ def seed(conn: psycopg.Connection) -> None:
                 task_id = content_id(f"{topic['code']}-question-{index}")
                 conn.execute(
                     "insert into tasks(id,topic_id,competency_id,prompt,options,"
-                    "verification_status,"
-                    "source_url,verified_at,position) values (%s,%s,%s,%s,%s,'APPROVED',%s,%s,%s) "
+                    "task_type,verification_status,"
+                    "source_url,verified_at,position) "
+                    "values (%s,%s,%s,%s,%s,%s,'APPROVED',%s,%s,%s) "
                     "on conflict(id) do nothing",
                     (
                         task_id,
                         topic_id,
                         competency_id,
                         question["prompt"],
-                        Jsonb(question["options"]),
+                        Jsonb(question.get("options", [])),
+                        "numeric" if "correct_value" in question else "multiple_choice",
                         topic["source_url"],
                         data["version"],
                         index,
                     ),
                 )
                 conn.execute(
-                    "insert into private.answer_keys(task_id,correct_index,explanation) "
-                    "values (%s,%s,%s) "
+                    "insert into private.answer_keys(task_id,correct_index,explanation,"
+                    "correct_value) "
+                    "values (%s,%s,%s,%s) "
                     "on conflict(task_id) do nothing",
-                    (task_id, question["correct_index"], question["explanation"]),
+                    (
+                        task_id,
+                        question.get("correct_index"),
+                        question["explanation"],
+                        question.get("correct_value"),
+                    ),
                 )
 
 
@@ -80,4 +94,4 @@ if __name__ == "__main__":
     config = dotenv_values(ROOT / ".env")
     with psycopg.connect(config["BPIUM_DB_ADMIN_DSN"]) as connection:
         seed(connection)
-    print("Introductory course seeded; existing records preserved")
+    print("Foundation and business courses seeded; existing records preserved")

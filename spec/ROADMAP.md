@@ -77,10 +77,11 @@ VERIFIED локально: 43 passed, включая learner/admin AppTest → H
 ## T07 — оценивание
 - [ ] Создать rubric engine.
 - [x] Проверять тесты детерминированно (multiple_choice, T03).
+- [x] Проверять целочисленные расчёты (numeric) по ключам с разбором.
 - [ ] Проверять JSON/граф структурно.
 - [ ] Реализовать LLM semantic evaluation.
 - [ ] Рассчитывать итоговый балл программно.
-- [x] Сохранять feedback (multiple_choice, T03).
+- [x] Сохранять feedback (multiple_choice и numeric).
 - [ ] Сравнить оценки с экспертной разметкой.
 
 ## T08 — адаптивность

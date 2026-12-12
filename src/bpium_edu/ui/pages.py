@@ -65,21 +65,33 @@ def catalog(client: APIClient, token: str) -> None:
     for task in tasks:
         with st.container(border=True):
             st.write(task.prompt)
-            answer = st.radio(
-                "Выберите ответ",
-                list(range(len(task.options))),
-                index=None,
-                format_func=lambda index, options=task.options: options[index],
-                key=f"answer_{task.id}",
-            )
+            if task.task_type == "numeric":
+                field = "answer_value"
+                answer = st.number_input(
+                    "Введите результат целым числом",
+                    value=None,
+                    step=1,
+                    min_value=-(10**9),
+                    max_value=10**9,
+                    key=f"answer_{task.id}",
+                )
+            else:
+                field = "answer_index"
+                answer = st.radio(
+                    "Выберите ответ",
+                    list(range(len(task.options))),
+                    index=None,
+                    format_func=lambda index, options=task.options: options[index],
+                    key=f"answer_{task.id}",
+                )
             if st.button("Проверить ответ", key=f"submit_{task.id}"):
                 if answer is None:
-                    st.warning("Сначала выберите вариант ответа.")
+                    st.warning("Сначала дайте ответ.")
                 else:
                     key = f"pending_{task.id}"
                     pending = st.session_state.get(key)
-                    if pending is None or pending["answer_index"] != answer:
-                        pending = {"request_id": str(uuid4()), "answer_index": answer}
+                    if pending is None or pending.get(field) != answer:
+                        pending = {"request_id": str(uuid4()), field: answer}
                         st.session_state[key] = pending
                     result = client.request(
                         "POST",

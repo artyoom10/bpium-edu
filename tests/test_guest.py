@@ -61,6 +61,7 @@ def test_public_demo_full_cycle_without_api_or_db(monkeypatch):
         assert not app.exception
         assert "Вход" not in app.sidebar.radio[0].options
         assert not app.text_input
+        app.sidebar.radio[0].set_value("Практикум").run()
 
         def submit(name):
             next(b for b in app.button if b.label == name).click().run()

@@ -42,7 +42,7 @@ class Task(BaseModel):
     id: UUID
     topic_id: UUID
     competency_id: UUID
-    task_type: Literal["multiple_choice"]
+    task_type: Literal["multiple_choice", "numeric"]
     prompt: str
     options: list[str]
     source_url: HttpUrl
@@ -51,8 +51,15 @@ class Task(BaseModel):
 
 class Submission(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    answer_index: int = Field(ge=0, le=7, strict=True)
+    answer_index: int | None = Field(default=None, ge=0, le=7, strict=True)
+    answer_value: int | None = Field(default=None, ge=-(10**9), le=10**9, strict=True)
     request_id: UUID
+
+    @model_validator(mode="after")
+    def one_answer(self):
+        if (self.answer_index is None) == (self.answer_value is None):
+            raise ValueError("Provide either an answer index or an integer result")
+        return self
 
 
 class Attempt(BaseModel):
