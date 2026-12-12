@@ -60,6 +60,8 @@ VERIFIED локально: 43 passed, включая learner/admin AppTest → H
 - [ ] Подготовить evaluation dataset.
 
 ## T06 — Colab fine-tuning
+Пилот на шести вопросах подготовлен в notebooks/Bpium_Edu_QLoRA.ipynb.
+Проверку GPU, сохранение весов и оценку качества фиксировать отдельно.
 - [ ] Подготовить датасет учебных заданий.
 - [ ] Проверить качество и права.
 - [ ] Разделить train/validation/test без утечки.

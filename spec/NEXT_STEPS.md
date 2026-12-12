@@ -1,7 +1,7 @@
 # NEXT_STEPS.md
 
 1. Проверить Git/status/remote и результат последнего GitHub Actions run.
-   T03 771bbef прошёл CI 48388361896, T04 локально 47 passed.
+   T04 4b6a1fc прошёл CI 48946527963. Проверить запуск notebooks/Bpium_Edu_QLoRA.ipynb.
 2. T04: сравнить E5 с лексическим поиском, расширить набор независимых запросов.
    Начальные материалы: content/foundation.json и docs/research/content-provenance.md.
 3. T05: отдельный ML Gateway, реальный baseline, schema validation и модерация;
