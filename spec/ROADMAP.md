@@ -56,7 +56,7 @@ VERIFIED локально: 43 passed, включая learner/admin AppTest → H
 - [ ] Реализовать ML Gateway и mock provider.
 - [x] Реализовать baseline generation в Colab.
 - [x] Валидировать выходную структуру вопросов с выбором ответа.
-- [ ] Реализовать модерацию DRAFT/REVIEWED/APPROVED/REJECTED.
+- [x] Реализовать модерацию DRAFT/REVIEWED/APPROVED/REJECTED для multiple_choice.
 - [ ] Подготовить evaluation dataset.
 
 ## T06 — Colab fine-tuning

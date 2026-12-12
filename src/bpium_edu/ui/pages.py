@@ -218,7 +218,9 @@ def admin(client: APIClient, token: str, user: User) -> None:
 
 def clear_session() -> None:
     for key in list(st.session_state):
-        if key == "session_token" or key.startswith(("feedback_", "pending_", "answer_")):
+        if key in {"session_token", "review_notice", "admin_notice"} or key.startswith(
+            ("feedback_", "pending_", "answer_", "reviews_")
+        ):
             del st.session_state[key]
 
 

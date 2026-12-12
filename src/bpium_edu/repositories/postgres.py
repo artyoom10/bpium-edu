@@ -74,7 +74,7 @@ class PostgresRepository:
                     raise StorageUnavailable("Application role must not bypass RLS")
                 conn.execute("select set_config('app.user_id', %s, true)", (str(actor or ""),))
                 yield conn
-        except psycopg.errors.UniqueViolation:
+        except (psycopg.errors.UniqueViolation, psycopg.errors.SerializationFailure):
             raise RecordConflict from None
         except psycopg.errors.InsufficientPrivilege:
             raise AccessDenied from None
@@ -94,6 +94,7 @@ class PostgresRepository:
             # Also check that schema migrations have created the expected tables.
             conn.execute("select id from public.courses limit 0")
             conn.execute("select id from public.tasks limit 0")
+            conn.execute("select id from private.question_reviews limit 0")
         return True
 
     def register(self, username: str, password_hash: str) -> UUID:
@@ -230,11 +231,18 @@ class PostgresRepository:
     def progress(self, actor: UUID) -> list[Progress]:
         with self.connection(actor) as conn:
             rows = conn.execute(
-                "select c.id as competency_id,c.title,coalesce(p.mastery,0) as mastery,"
-                "coalesce(p.attempts,0) as attempts from competencies c "
-                "left join skill_progress p on p.competency_id=c.id and p.user_id=%s "
-                "order by c.code",
-                (actor,),
+                """select c.id as competency_id,c.title,
+                          coalesce(avg(coalesce(last_answer.score,0)),0) as mastery,
+                          coalesce(p.attempts,0) as attempts
+                   from competencies c
+                   left join skill_progress p on p.competency_id=c.id and p.user_id=%s
+                   left join tasks q on q.competency_id=c.id and q.verification_status='APPROVED'
+                   left join lateral (
+                       select a.score from task_attempts a where a.user_id=%s and a.task_id=q.id
+                       order by a.attempt_no desc limit 1
+                   ) last_answer on true
+                   group by c.id,p.attempts order by c.code""",
+                (actor, actor),
             ).fetchall()
         return [Progress.model_validate(row) for row in rows]
 

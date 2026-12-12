@@ -10,6 +10,7 @@ from bpium_edu import __version__
 from bpium_edu.api.auth import AuthRateLimit
 from bpium_edu.api.auth import router as auth_router
 from bpium_edu.api.curriculum import router as curriculum_router
+from bpium_edu.api.review import router as review_router
 from bpium_edu.api.security import require_api_key
 from bpium_edu.core.config import Settings
 from bpium_edu.core.logging import LOGGER, configure_logging
@@ -87,7 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             StorageUnavailable: (503, "Storage unavailable"),
             InvalidSession: (401, "Invalid credentials or expired session"),
             AccessDenied: (403, "Access denied"),
-            RecordConflict: (409, "Record already exists"),
+            RecordConflict: (409, "Record already exists or changed"),
             RecordNotFound: (404, "Record not found"),
             InvalidSubmission: (422, "Invalid submission"),
         }[type(exc)]
@@ -104,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.add_exception_handler(error, storage_error)
     app.include_router(auth_router)
     app.include_router(curriculum_router)
+    app.include_router(review_router)
 
     @app.get("/health", response_model=Health, tags=["health"])
     def health() -> Health:

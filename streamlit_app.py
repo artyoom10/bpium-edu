@@ -16,6 +16,9 @@ from bpium_edu.ui.pages import (
     logout,
     search_materials,
 )
+from bpium_edu.ui.review import review_page
+
+PILOT = Path(__file__).resolve().parent / "content" / "colab-pilot.json"
 
 st.set_page_config(page_title="Bpium Edu", page_icon="📘", layout="wide")
 with st.sidebar:
@@ -31,6 +34,7 @@ with st.sidebar:
             "Эксперимент Qwen",
             "Вход",
             "Администрирование",
+            "Проверка заданий",
             "Состояние системы",
         ],
     )
@@ -50,7 +54,7 @@ if page == "Обзор":
         ["01 · Изучить", "02 · Попрактиковаться", "03 · Закрепить"],
         [
             "Материалы с проверенными источниками Bpium.",
-            "Решите шесть вопросов по каталогам, полям и связям.",
+            "Решите задания по каталогам, полям и связям.",
             "Разберите ошибки и проверьте прогресс по каждой теме.",
         ],
         strict=True,
@@ -59,7 +63,7 @@ if page == "Обзор":
             st.subheader(title)
             st.write(description)
 elif page == "Эксперимент Qwen":
-    experiment(Path(__file__).resolve().parent / "content" / "colab-pilot.json")
+    experiment(PILOT)
 elif page == "Состояние системы":
     st.title("Состояние системы")
     st.caption("Проверка выполняет настоящий HTTP-запрос к отдельному FastAPI.")
@@ -104,6 +108,8 @@ else:
                 search_materials(client, token)
             elif page == "Администрирование":
                 admin(client, token, user)
+            elif page == "Проверка заданий":
+                review_page(client, token, user, PILOT)
             else:
                 st.success(f"Вы вошли как {user.username}. Откройте «Курсы».")
     except ValidationError:
