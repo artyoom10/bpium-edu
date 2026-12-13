@@ -282,3 +282,13 @@
 - `uv run pytest -q --tb=short` — 118 passed за 125,60 с без пропусков.
   Ruff check и format --check прошли. В CI нет весов и три проверки E5 с весами
   пропускаются. Для них выполнен локальный запуск.
+
+## 2026-12-13 — T07, проверка обоснования
+- `uv run pytest -q --tb=short` — 134 passed за 128,08 с, включая Streamlit,
+  HTTP и локальные веса. После исключения повторных цитат — 15 passed
+  в tests/test_coach.py без UI. Ruff check и format --check прошли.
+- `uv run python -m scripts.evaluate_coach --e5` — на 42 шагах challenge
+  подтверждено 17, обнаружено 13 ошибок, отложено 12, предложено два вопроса.
+  [Повторная проверка на знакомых данных](../docs/research/coach.md).
+- Локальный /ready вернул ready. POST /api/v1/reasoning/review с одинаковым
+  итогом различил ошибку числа рейсов (2,98 с) и тарифа (2,46 с), e5_rules.

@@ -20,7 +20,7 @@ from bpium_edu.schemas.curriculum import (
 from bpium_edu.schemas.nli import CheckText
 from bpium_edu.schemas.scenario import ScenarioAttempt, ScenarioSubmission
 from bpium_edu.schemas.search import Alignment, SearchResults
-from bpium_edu.services import semantic
+from bpium_edu.services import coach, semantic
 from bpium_edu.services.nli import load_rubrics
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_api_key)])
@@ -138,6 +138,18 @@ def search(
         fallback = repository.search(user.id, q.strip(), limit)
         return fallback.model_copy(update={"method": "lexical_fallback"})
     return repository.search(user.id, q.strip(), limit)
+
+
+@router.post("/reasoning/review", tags=["learning"])
+def review_solution(request: Request, item: CheckText) -> coach.Review:
+    rubric = load_rubrics().get(item.code)
+    if rubric is None:
+        raise HTTPException(422, "Unknown exercise")
+    scorer = semantic.score if request.app.state.settings.ml_mode == "local" else None
+    try:
+        return coach.review(item, rubric, scorer)
+    except ValueError as exc:
+        raise HTTPException(422, "Expected 1–24 sentences") from exc
 
 
 @router.post("/reasoning/passages", tags=["learning"])

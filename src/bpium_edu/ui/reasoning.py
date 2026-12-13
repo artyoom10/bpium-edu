@@ -70,47 +70,85 @@ def _calculation(correct: bool):
         st.warning("Число расходится с ключом.")
 
 
-def _find_quotes(rubric: Rubric, answer: Solution):
+def _review(rubric: Rubric, answer: Solution, correct: bool):
     from bpium_edu.core.config import UISettings
-    from bpium_edu.schemas.search import Alignment
+    from bpium_edu.services.coach import Review
     from bpium_edu.ui.client import APIClient, BackendUnavailable
 
-    st.subheader("Где в решении объяснён каждый шаг?")
-    st.caption(
-        "Разделите ответ на 2–24 предложения. E5 подберёт к каждому критерию "
-        "близкую фразу из вашего текста. Даже ошибочная фраза может оказаться близкой."
-    )
-    key = "matches_" + rubric.code
+    key = "coach_" + rubric.code
     digest = rubric.digest(answer.text)
-    if st.button("Найти фразы на этом ПК", key="match_" + rubric.code):
+    if st.button("Проверить рассуждение на этом ПК", key="match_" + rubric.code, type="primary"):
         st.session_state.pop(key, None)
         try:
             settings = UISettings()
             if settings.backend_url.host not in ("127.0.0.1", "localhost", "::1"):
-                st.warning("Поиск фраз доступен только на локальном сервере.")
+                st.warning("Разбор доступен только на локальном сервере.")
                 return
-            with st.spinner("E5 сопоставляет текст с критериями…"):
+            with st.spinner("Сверяем аргументы и вычисления с условиями задачи…"):
                 result = APIClient(settings).request(
                     "POST",
-                    "reasoning/passages",
-                    Alignment,
+                    "reasoning/review",
+                    Review,
                     payload={"code": rubric.code, "text": answer.text},
                 )
         except (ValidationError, BackendUnavailable) as exc:
             if isinstance(exc, BackendUnavailable) and exc.status_code == 422:
-                st.warning("Нужно от двух до 24 предложений. Разделите их точкой или переносом.")
+                st.warning("Разделите ответ на 1–24 предложения.")
             else:
-                st.warning("Локальная модель недоступна или занята. Используйте самопроверку.")
+                st.warning("Сервер разбора недоступен. Используйте самопроверку ниже.")
             return
-        st.session_state[key] = (digest, result.quotes)
+        st.session_state[key] = (digest, result)
     saved = st.session_state.get(key)
-    if saved and saved[0] == digest:
-        for i, (criterion, quote) in enumerate(zip(rubric.criteria, saved[1], strict=True), 1):
-            with st.container(border=True):
-                st.write(f"**{i}.** {criterion}")
-                st.caption("Ближайшее предложение")
-                st.text(quote)
-        st.caption("Сравните смысл и числа. Если шаг пропущен, добавьте его и повторите поиск.")
+    if not saved or saved[0] != digest:
+        return
+    report = saved[1]
+    st.subheader("Проверка хода решения")
+    if report.method == "e5_rules":
+        st.caption("E5 подбирает цитаты и уточняющие вопросы. Шаги проверяются по правилам кейса.")
+    else:
+        st.caption("E5 сейчас недоступна или отключена. Работает проверка по правилам кейса.")
+    statuses = [step.status for step in report.steps]
+    if report.mistakes or "error" in statuses or "conflict" in statuses:
+        if correct:
+            st.warning("Число совпало, но в обосновании есть расхождения. Перепроверьте шаги ниже.")
+        else:
+            st.warning("Начните с первого расхождения, затем пересчитайте итог.")
+    elif "unclear" in statuses:
+        st.info("Часть шагов не удалось проверить. Дополните объяснение и повторите разбор.")
+    elif correct:
+        st.success("По всем трём критериям найдены подтверждения. Итог совпал.")
+    else:
+        st.warning("Три шага подтверждены. Проверьте итоговое вычисление и единицы измерения.")
+    for mistake in report.mistakes:
+        st.error(f"Ошибка в записи «{mistake.equation}». Получается {mistake.expected}.")
+    for i, step in enumerate(report.steps, 1):
+        with st.container(border=True):
+            st.markdown(f"**{i}. {step.title}**")
+            if step.status == "supported":
+                st.success("Есть подтверждение")
+            elif step.status == "error":
+                st.error("Расхождение с условием")
+            elif step.status == "conflict":
+                st.warning("Есть разные утверждения. Уточните, какое вы используете.")
+            else:
+                st.info("Недостаточно данных для вывода")
+            if step.quote:
+                if step.status == "unclear":
+                    st.caption("Возможная связь по смыслу. Проверьте, о том ли речь.")
+                st.text(step.quote)
+            if step.other_quote and step.quote != step.other_quote:
+                st.text(step.other_quote)
+            if step.question:
+                st.write(step.question)
+            if step.status == "unclear":
+                with st.expander("Как обосновать этот шаг"):
+                    st.write(step.explanation)
+            else:
+                st.write(step.explanation)
+    st.caption(
+        "Разбор распознаёт типовые формулировки и простые равенства без скобок. "
+        "Он может пропустить ошибку. Измените объяснение и проверьте снова."
+    )
 
 
 def _personal(case: BusinessCase, rubric: Rubric, local: bool):
@@ -125,20 +163,30 @@ def _personal(case: BusinessCase, rubric: Rubric, local: bool):
         max_value=10**9,
         key="amount_" + case.code,
     )
-    text = st.text_area("Как вы получили результат?", max_chars=1000, key="text_" + case.code)
+    text = st.text_area(
+        "Как вы получили результат?",
+        max_chars=1000,
+        key="text_" + case.code,
+        placeholder="По одному шагу на строку. Укажите числа и объясните выбор действия.",
+    )
     if amount is None or len(text.strip()) < 10:
         st.caption("Укажите целое число и напишите объяснение длиной от 10 до 1000 символов.")
         return
     answer = Solution(amount=amount, text=text)
-    _calculation(answer.amount == case.questions[2].correct_value)
+    correct = answer.amount == case.questions[2].correct_value
+    _calculation(correct)
+    if local:
+        _review(rubric, answer, correct)
     with st.expander("Разобрать расчёт и проверить себя без GPU"):
         st.write(case.questions[2].explanation)
         st.caption("Отметьте пункты, которые вы объяснили в ответе.")
         for i, criterion in enumerate(rubric.criteria):
             st.checkbox(criterion, key=f"check_{rubric.digest(answer.text)}_{i}")
-    if local:
-        _find_quotes(rubric, answer)
-    st.subheader("Анализ объяснения в Colab")
+    with st.expander("Дополнительный эксперимент с Qwen в Colab", expanded=not local):
+        _colab(case, rubric, answer)
+
+
+def _colab(case: BusinessCase, rubric: Rubric, answer: Solution):
     st.write(
         "Скопируйте строку в запрос ноутбука и выполните ячейки на бесплатном GPU. "
         "В Colab передаются только код кейса и ваше объяснение. Передача ручная."
@@ -183,7 +231,7 @@ def reasoning(content: Path, *, local: bool = False):
     except (OSError, ValueError):
         pilot = None
         st.warning("Архив результатов недоступен или устарел. Можно проверить своё решение.")
-    if pilot:
+    if pilot and mode == "Примеры из Colab":
         st.info(
             f"В эксперименте Qwen оставила на ручную сверку {pilot.deferred} из "
             f"{pilot.total} пунктов. Вывод модели часто зависит от порядка вариантов ответа."
