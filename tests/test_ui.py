@@ -26,7 +26,8 @@ def test_overview_explains_current_scope():
     assert not app.exception
     assert "Bpium" in app.title[1].value
     assert "согласование заявки" in app.info[0].value
-    assert "ручной обмен с Colab" in app.info[0].value
+    assert "без ручных расчётов" in app.info[0].value
+    assert "проверьте свои аргументы на этом ПК" in app.info[0].value
     assert "Конструктор" in app.sidebar.radio[0].options
 
 

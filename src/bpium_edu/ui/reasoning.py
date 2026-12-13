@@ -8,6 +8,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from bpium_edu.domain.business import BusinessCase, BusinessCourse
 from bpium_edu.domain.reasoning import Evidence, Rubric, Solution, assess, evaluate
+from bpium_edu.ui.business import introduction
 
 COLAB = (
     "https://colab.research.google.com/github/artyoom10/bpium-edu/blob/main/"
@@ -70,13 +71,13 @@ def _calculation(correct: bool):
         st.warning("Число расходится с ключом.")
 
 
-def _review(rubric: Rubric, answer: Solution, correct: bool):
+def _review(rubric: Rubric, text: str, correct: bool | None):
     from bpium_edu.core.config import UISettings
     from bpium_edu.services.coach import Review
     from bpium_edu.ui.client import APIClient, BackendUnavailable
 
     key = "coach_" + rubric.code
-    digest = rubric.digest(answer.text)
+    digest = (rubric.digest(text), correct is None)
     if st.button("Проверить рассуждение на этом ПК", key="match_" + rubric.code, type="primary"):
         st.session_state.pop(key, None)
         try:
@@ -89,7 +90,7 @@ def _review(rubric: Rubric, answer: Solution, correct: bool):
                     "POST",
                     "reasoning/review",
                     Review,
-                    payload={"code": rubric.code, "text": answer.text},
+                    payload={"code": rubric.code, "text": text, "logic": correct is None},
                 )
         except (ValidationError, BackendUnavailable) as exc:
             if isinstance(exc, BackendUnavailable) and exc.status_code == 422:
@@ -112,9 +113,11 @@ def _review(rubric: Rubric, answer: Solution, correct: bool):
         if correct:
             st.warning("Число совпало, но в обосновании есть расхождения. Перепроверьте шаги ниже.")
         else:
-            st.warning("Начните с первого расхождения, затем пересчитайте итог.")
+            st.warning("Начните с первого расхождения. Исправьте объяснение и проверьте снова.")
     elif "unclear" in statuses:
         st.info("Часть шагов не удалось проверить. Дополните объяснение и повторите разбор.")
+    elif correct is None:
+        st.success("Нашлись аргументы по всем трём пунктам.")
     elif correct:
         st.success("По всем трём критериям найдены подтверждения. Итог совпал.")
     else:
@@ -155,28 +158,38 @@ def _personal(case: BusinessCase, rubric: Rubric, local: bool):
     st.info(
         "Используйте только вымышленный пример. Не вводите личные данные или сведения компании."
     )
-    amount = st.number_input(
-        "Ваш расчёт",
-        value=None,
-        step=1,
-        min_value=-(10**9),
-        max_value=10**9,
-        key="amount_" + case.code,
-    )
+    with st.expander("Дополнительно · проверить свой расчёт", expanded=not local):
+        amount = st.number_input(
+            case.questions[2].prompt,
+            value=None,
+            step=1,
+            min_value=-(10**9),
+            max_value=10**9,
+            key="amount_" + case.code,
+        )
     text = st.text_area(
-        "Как вы получили результат?",
+        "Как поступите и почему?",
         max_chars=1000,
         key="text_" + case.code,
-        placeholder="По одному шагу на строку. Укажите числа и объясните выбор действия.",
+        placeholder="Объясните выбор своими словами. По одному аргументу на строку.",
     )
-    if amount is None or len(text.strip()) < 10:
-        st.caption("Укажите целое число и напишите объяснение длиной от 10 до 1000 символов.")
+    if len(text.strip()) < 10:
+        st.caption(
+            "От 10 до 1000 символов. "
+            + ("Считать не нужно." if local else "Укажите расчёт для Colab.")
+        )
+        return
+    if amount is None:
+        if local:
+            _review(rubric, text, None)
+        else:
+            st.info("Для эксперимента в Colab добавьте расчёт выше.")
         return
     answer = Solution(amount=amount, text=text)
     correct = answer.amount == case.questions[2].correct_value
     _calculation(correct)
     if local:
-        _review(rubric, answer, correct)
+        _review(rubric, answer.text, correct)
     with st.expander("Разобрать расчёт и проверить себя без GPU"):
         st.write(case.questions[2].explanation)
         st.caption("Отметьте пункты, которые вы объяснили в ответе.")
@@ -217,12 +230,18 @@ def reasoning(content: Path, *, local: bool = False):
     course = BusinessCourse.model_validate_json((content / "business.json").read_bytes())
     rubrics = TypeAdapter(list[Rubric]).validate_json((content / "reasoning.json").read_bytes())
     cases = {case.title: case for case in course.topics}
-    case = cases[st.selectbox("Бизнес-кейс", list(cases))]
+    case = cases[st.selectbox("Бизнес-кейс", list(cases), key="reasoning_case")]
     rubric = next((item for item in rubrics if item.code == case.code), None)
     if rubric is None:
         st.info("Для этого кейса пока нет критериев разбора.")
         return
-    mode = st.radio("Что проверить", ["Примеры из Colab", "Своё решение"], horizontal=True)
+    mode = st.radio(
+        "Что проверить",
+        ["Примеры из Colab", "Своё решение"],
+        index=1 if local else 0,
+        horizontal=True,
+        key="reasoning_mode",
+    )
     try:
         captures = TypeAdapter(list[Evidence]).validate_json(
             (content / "reasoning-pilot.json").read_bytes()
@@ -236,13 +255,15 @@ def reasoning(content: Path, *, local: bool = False):
             f"В эксперименте Qwen оставила на ручную сверку {pilot.deferred} из "
             f"{pilot.total} пунктов. Вывод модели часто зависит от порядка вариантов ответа."
         )
-    with st.expander("Условия задачи", expanded=mode == "Своё решение"):
+    if mode == "Своё решение":
+        introduction(case)
+        st.subheader(case.practice.decision)
+        _personal(case, rubric, local)
+        return
+    with st.expander("Условия задачи"):
         st.write(case.body)
         st.link_button("Справка Bpium", str(case.source_url))
     st.write(case.questions[2].prompt)
-    if mode == "Своё решение":
-        _personal(case, rubric, local)
-        return
     if pilot is None:
         return
     st.caption("Сохранённые ответы модели на вымышленных примерах · Tesla T4")

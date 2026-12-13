@@ -3,10 +3,12 @@ from uuid import uuid4
 
 import streamlit as st
 
+from bpium_edu.domain.business import BusinessCourse
 from bpium_edu.domain.users import User
 from bpium_edu.schemas.auth import Session
 from bpium_edu.schemas.curriculum import Attempt, Course, Progress, Recommendation, Task, Topic
 from bpium_edu.schemas.search import SearchResults
+from bpium_edu.ui.business import decision, introduction, open_review
 from bpium_edu.ui.client import APIClient, BackendUnavailable
 
 
@@ -43,7 +45,10 @@ def catalog(client: APIClient, token: str) -> None:
         format_func=lambda key: f"{course_map[key].title} · {course_map[key].slug}",
     )
     course = course_map[course_id]
-    st.write(course.description)
+    if course.slug == "bpium-business":
+        st.write("Выберите решение. Все числовые результаты уже рассчитаны.")
+    else:
+        st.write(course.description)
     if st.toggle("Подобрать задание по моим попыткам"):
         suggestion = client.request(
             "GET", f"courses/{course.id}/recommendation", Recommendation | None, token=token
@@ -52,7 +57,7 @@ def catalog(client: APIClient, token: str) -> None:
             st.info("Сейчас нет заданий для рекомендации. Можно выбрать тему вручную.")
             return
         st.info(f"Уровень {suggestion.level} из 3. {suggestion.reason}")
-        st.caption("Уровни практики — первый вопрос, следующие вопросы, расчёт.")
+        st.caption("Уровень определяется по типу задания и истории ответов.")
         _practice(client, token, suggestion.topic, [suggestion.task])
         st.button("Обновить рекомендацию", key="next_task")
         return
@@ -71,7 +76,11 @@ def catalog(client: APIClient, token: str) -> None:
 
 def _practice(client: APIClient, token: str, topic: Topic, tasks: list[Task]) -> None:
     st.subheader(topic.title)
-    st.markdown(topic.body)
+    case = BusinessCourse.bundled().match(topic.title, topic.body)
+    if case:
+        introduction(case)
+    else:
+        st.markdown(topic.body)
     if topic.source_url:
         st.link_button("Официальный источник", str(topic.source_url))
         st.caption(f"Сверено с источником: {topic.verified_at}")
@@ -80,8 +89,20 @@ def _practice(client: APIClient, token: str, topic: Topic, tasks: list[Task]) ->
         st.info("Проверенных заданий для этой темы пока нет.")
     for task in tasks:
         with st.container(border=True):
-            st.write(task.prompt)
-            if task.task_type == "numeric":
+            short = None
+            plan = case and task.task_type == "numeric" and task.prompt == case.questions[2].prompt
+            if case and task.task_type == "multiple_choice":
+                for i, q in enumerate(case.questions[:2]):
+                    if q.prompt == task.prompt and list(q.options) == task.options:
+                        short = case.practice.questions[i]
+            use_plan = plan and not st.toggle("Рассчитать самостоятельно", key=f"manual_{task.id}")
+            if not use_plan:
+                st.write(short.prompt if short else task.prompt)
+            if use_plan:
+                field = "answer_value"
+                answer = decision(case, "plan_" + str(task.id))
+                st.caption("В историю попадёт готовый числовой результат выбранного решения.")
+            elif task.task_type == "numeric":
                 field = "answer_value"
                 answer = st.number_input(
                     "Введите результат целым числом",
@@ -97,7 +118,7 @@ def _practice(client: APIClient, token: str, topic: Topic, tasks: list[Task]) ->
                     "Выберите ответ",
                     list(range(len(task.options))),
                     index=None,
-                    format_func=lambda index, options=task.options: options[index],
+                    format_func=(short.options if short else task.options).__getitem__,
                     key=f"answer_{task.id}",
                 )
             if st.button("Проверить ответ", key=f"submit_{task.id}"):
@@ -120,7 +141,23 @@ def _practice(client: APIClient, token: str, topic: Topic, tasks: list[Task]) ->
             result = st.session_state.get(f"feedback_{task.id}")
             if result:
                 (st.success if result.score else st.warning)(f"Результат: {result.score} из 1")
-                st.write(result.feedback)
+                if use_plan and result.selected_option in {str(v) for v in case.practice.plans()}:
+                    plans = case.practice.plans()
+                    selected = plans[int(result.selected_option)]
+                    st.write(f"Ваше решение — {selected.label}")
+                    st.write(selected.feedback)
+                    if not result.score and result.correct_option in {str(v) for v in plans}:
+                        st.write(
+                            "Рекомендуемое решение — " + plans[int(result.correct_option)].label
+                        )
+                    st.button(
+                        "Объяснить решение своими словами",
+                        key=f"explain_{task.id}",
+                        on_click=open_review,
+                        args=(case.title,),
+                    )
+                else:
+                    st.write(result.feedback)
                 st.caption(f"Верный ответ: {result.correct_option}. Попытка сохранена.")
                 if st.button("Новая попытка", key=f"retry_{task.id}"):
                     st.session_state.pop(f"pending_{task.id}", None)
@@ -247,7 +284,7 @@ def admin(client: APIClient, token: str, user: User) -> None:
 def clear_session() -> None:
     for key in list(st.session_state):
         if key in {"session_token", "review_notice", "admin_notice"} or key.startswith(
-            ("feedback_", "pending_", "answer_", "reviews_", "flow_", "matches_")
+            ("feedback_", "pending_", "answer_", "reviews_", "flow_", "matches_", "coach_", "plan_")
         ):
             del st.session_state[key]
 

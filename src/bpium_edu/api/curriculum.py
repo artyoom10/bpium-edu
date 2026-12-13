@@ -141,7 +141,7 @@ def search(
 
 
 @router.post("/reasoning/review", tags=["learning"])
-def review_solution(request: Request, item: CheckText) -> coach.Review:
+def review_solution(request: Request, item: coach.ReviewRequest) -> coach.Review:
     rubric = load_rubrics().get(item.code)
     if rubric is None:
         raise HTTPException(422, "Unknown exercise")

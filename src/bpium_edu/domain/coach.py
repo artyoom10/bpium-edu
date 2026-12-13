@@ -3,6 +3,8 @@
 import re
 from dataclasses import dataclass
 
+from bpium_edu.domain.decisions import Principle
+
 Probe = tuple[str, str]  # Semantic retrieval example and its follow-up question.
 
 
@@ -30,7 +32,7 @@ def normalize(sentence: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
-def claims(sentence: str, rule: Rule) -> tuple[bool, bool]:
+def claims(sentence: str, rule: Rule, principle: Principle | None = None) -> tuple[bool, bool]:
     """Ambiguity is preferable to treating a question or denial as an assertion."""
     text = normalize(sentence)
     if re.search(
@@ -43,6 +45,11 @@ def claims(sentence: str, rule: Rule) -> tuple[bool, bool]:
         return False, False
     positive = all(re.search(pattern, text) for pattern in rule.support)
     negative = all(re.search(pattern, text) for pattern in rule.error)
+    if principle:
+        if re.search(principle.subject, text) and re.search(principle.action, text):
+            positive = True
+        if re.search(principle.subject, text) and re.search(principle.misconception, text):
+            negative = True
     return positive, negative
 
 

@@ -40,15 +40,16 @@ def test_guest_case_regrade_and_switch():
     assert app.warning
     app.radio(key="biz-purchase_0").set_value(1)
     app.radio(key="biz-purchase_1").set_value(3)
-    app.number_input[0].set_value(100000)
+    assert not app.number_input
+    app.radio(key="biz-purchase_plan").set_value(115000)
     app.button[0].click().run()
     assert not app.exception
     assert "2 из 3" in app.subheader[-1].value
-    app.number_input[0].set_value(105000)
+    app.radio(key="biz-purchase_plan").set_value(105000)
     app.button[0].click().run()
     assert "3 из 3" in app.subheader[-1].value
     app.selectbox[0].set_value(COURSE.topics[2].title).run()
-    assert app.number_input[0].value is None
+    assert app.radio(key="biz-cash_plan").value is None
     assert "3 из 18" in app.get("progress")[0].proto.text
 
 
@@ -108,9 +109,14 @@ def test_business_course_ui(live_db_api, db_client, monkeypatch):
     app.selectbox[0].set_value(str(content_id("bpium-business"))).run()
     app.selectbox[1].set_value(str(content_id("biz-delivery"))).run()
     task = str(content_id("biz-delivery-question-2"))
-    app.number_input(key="answer_" + task).set_value(94500)
+    assert "пятым рейсом" in app.radio(key="plan_" + task).options[-1]
+    app.radio(key="plan_" + task).set_value(94500)
     app.button(key="submit_" + task).click().run()
     assert not app.exception
+    assert any("Результат: 1 из 1" in status.value for status in app.success)
+    app.toggle(key="manual_" + task).set_value(True).run()
+    app.number_input(key="answer_" + task).set_value(94500)
+    app.button(key="submit_" + task).click().run()
     assert any("Результат: 1 из 1" in status.value for status in app.success)
     app.sidebar.radio[0].set_value("Мой прогресс").run()
     assert "минимальная стоимость" in app.expander[0].label

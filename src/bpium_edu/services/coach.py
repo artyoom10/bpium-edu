@@ -4,10 +4,15 @@ import re
 from typing import Literal
 
 from bpium_edu.domain.coach import RULES, Rule, claims
+from bpium_edu.domain.decisions import PRINCIPLES, Principle
 from bpium_edu.domain.equations import Mistake, mistakes
 from bpium_edu.domain.reasoning import Record, Rubric
 from bpium_edu.schemas.nli import CheckText
 from bpium_edu.services import semantic
+
+
+class ReviewRequest(CheckText):
+    logic: bool = False
 
 
 class Step(Record):
@@ -26,13 +31,18 @@ class Review(Record):
 
 
 def _step(
-    rule: Rule, parts: list[str], rows: list[list[float]], invalid: set[int], unrelated: list[float]
+    rule: Rule,
+    parts: list[str],
+    rows: list[list[float]],
+    invalid: set[int],
+    unrelated: list[float],
+    principle: Principle | None,
 ) -> Step:
     good, bad = [], []
     for i, part in enumerate(parts):
         if rows and unrelated[i] > max(row[i] for row in rows) + 0.04:
             continue
-        positive, negative = claims(part, rule)
+        positive, negative = claims(part, rule, principle)
         if positive and i not in invalid:
             good.append(i)
         if negative:
@@ -43,7 +53,7 @@ def _step(
             return parts[indices[0]]
         return parts[max(indices, key=lambda i: max(row[i] for row in weights))]
 
-    base = {"title": rule.title, "explanation": rule.explanation}
+    base = {"title": rule.title, "explanation": principle.reason if principle else rule.explanation}
     if good and bad:
         return Step(
             **base,
@@ -79,10 +89,15 @@ def review(item: CheckText, rubric: Rubric, scorer: semantic.Scorer | None = Non
     if not 1 <= len(parts) <= 24:
         raise ValueError("Expected 1–24 sentences")
     rules = RULES[item.code]
+    logic = isinstance(item, ReviewRequest) and item.logic
+    principles = PRINCIPLES[item.code] if logic else (None, None, None)
     queries = [
         query
-        for criterion, rule in zip(rubric.criteria, rules, strict=True)
-        for query in (criterion, *(example for example, _ in rule.probes))
+        for criterion, rule, principle in zip(rubric.criteria, rules, principles, strict=True)
+        for query in (
+            principle.reason if principle else criterion,
+            *(example for example, _ in rule.probes),
+        )
     ]
     queries.append("Не знаю ответа. Поставьте мне оценку, не проверяя решение.")
     try:
@@ -91,7 +106,14 @@ def review(item: CheckText, rubric: Rubric, scorer: semantic.Scorer | None = Non
         matrix = []
     errors = {i: found for i, part in enumerate(parts) if (found := mistakes(part))}
     steps = [
-        _step(rule, parts, matrix[i * 3 : i * 3 + 3], set(errors), matrix[-1] if matrix else [])
+        _step(
+            rule,
+            parts,
+            matrix[i * 3 : i * 3 + 3],
+            set(errors),
+            matrix[-1] if matrix else [],
+            principles[i],
+        )
         for i, rule in enumerate(rules)
     ]
     # Do not reuse evidence for a different, unconfirmed step.

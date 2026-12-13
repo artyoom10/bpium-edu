@@ -105,6 +105,7 @@ def test_real_pilot_counts_and_rejects_stale_results():
 def test_import_real_delivery_packet(filename):
     app = AppTest.from_file(ROOT / filename, default_timeout=20).run()
     app.sidebar.radio[0].set_value("Разбор решения").run()
+    app.main.radio[0].set_value("Примеры из Colab").run()
     assert not app.exception and "52 из 54" in app.info[0].value
     app.selectbox[0].set_value(CASES[3].title).run()
     app.main.radio[1].set_value(2).run()
