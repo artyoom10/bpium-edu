@@ -261,3 +261,10 @@
   в OpenAPI видны GET и POST, запрос без сессии получил 401.
 - `uv run pytest -q --tb=short` — 108 passed. Одно предупреждение Starlette
   о httpx в TestClient. Ruff check и format --check прошли.
+
+## 2026-12-13 — T04/T07, проверка локальных моделей
+- [CI 7c96568](https://github.com/artyoom10/bpium-edu/actions/runs/49149930268) прошёл.
+- Реально загружены и выполнены две INT8 модели. E5 вернула 384 координаты,
+  MiniLM не подтвердила ни одного правильного пункта. [Измерения](../docs/research/local-models.md).
+- `uv run pytest tests/test_local_models.py tests/test_safety_scan.py tests/test_reasoning.py tests/test_api.py -q --tb=short`
+  — 16 passed. Ruff check и format --check прошли.

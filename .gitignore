@@ -23,6 +23,7 @@ junit.xml
 *.key
 *.safetensors
 *.gguf
+*.onnx
 *.pt
 *.pth
 models/

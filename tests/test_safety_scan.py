@@ -2,6 +2,7 @@ from scripts.check_secrets import problems
 
 
 def test_rejects_secret_files_and_model_weights():
+    assert problems("weights/model_int8.onnx", b"")
     for path in [".env", ".env.local", ".streamlit/secrets.toml", "weights/model.gguf", "local.db"]:
         assert problems(path, b"")
     assert not problems(".env.example", b"BPIUM_API_TOKEN=\n")

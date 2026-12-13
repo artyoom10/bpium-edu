@@ -19,6 +19,7 @@ BLOCKED_SUFFIXES = {
     ".sqlite",
     ".sqlite3",
     ".gguf",
+    ".onnx",
     ".safetensors",
     ".pt",
     ".pth",

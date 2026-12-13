@@ -11,6 +11,7 @@ anyio==4.16.0
     # via
     #   fastapi
     #   httpx
+    #   httpx2
     #   starlette
     #   streamlit
 argon2-cffi==25.1.0
@@ -32,22 +33,43 @@ charset-normalizer==3.5.3
     # via requests
 click==8.5.1
     # via
+    #   huggingface-hub
     #   streamlit
     #   uvicorn
+colorama==0.4.6 ; sys_platform == 'win32'
+    # via tqdm
 fastapi==0.165.2
     # via bpium-edu
+filelock==4.5.3
+    # via huggingface-hub
+flatbuffers==26.12.11
+    # via onnxruntime
+fsspec==2026.9.0
+    # via huggingface-hub
 h11==0.16.0
     # via
     #   httpcore
+    #   httpcore2
     #   uvicorn
+hf-xet==1.8.2 ; platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
+    # via huggingface-hub
 httpcore==1.0.9
     # via httpx
+httpcore2==2.18.1 ; sys_platform != 'emscripten'
+    # via httpx2
 httpx==0.29.0
     # via bpium-edu
+httpx2==2.18.1
+    # via huggingface-hub
+httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
+    # via httpx2
+huggingface-hub==2.7.0
+    # via tokenizers
 idna==3.21
     # via
     #   anyio
     #   httpx
+    #   httpx2
     #   requests
 itsdangerous==2.2.0
     # via streamlit
@@ -65,21 +87,28 @@ narwhals==2.30.0
     # via altair
 numpy==2.5.5
     # via
+    #   onnxruntime
     #   pandas
     #   pydeck
     #   streamlit
+onnxruntime==1.32.0
+    # via bpium-edu
 opentelemetry-api==1.46.1
     # via fastapi
 packaging==26.4
     # via
     #   altair
+    #   huggingface-hub
+    #   onnxruntime
     #   streamlit
 pandas==3.1.2
     # via streamlit
 pillow==13.0.0
     # via streamlit
 protobuf==7.36.2
-    # via streamlit
+    # via
+    #   onnxruntime
+    #   streamlit
 psycopg==3.3.9
     # via bpium-edu
 psycopg-binary==3.3.9 ; implementation_name != 'pypy'
@@ -106,6 +135,8 @@ python-dotenv==1.2.4
     # via pydantic-settings
 python-multipart==0.0.34
     # via streamlit
+pyyaml==6.0.4
+    # via huggingface-hub
 referencing==0.37.0
     # via
     #   jsonschema
@@ -122,11 +153,21 @@ starlette==1.10.0
     #   streamlit
 streamlit==1.68.0
     # via bpium-edu
+tokenizers==0.23.3
+    # via bpium-edu
+tqdm==4.70.1
+    # via huggingface-hub
+truststore==0.10.5 ; sys_platform != 'emscripten'
+    # via
+    #   httpcore2
+    #   httpx2
 typing-extensions==4.16.0
     # via
     #   altair
     #   anyio
     #   fastapi
+    #   httpx2
+    #   huggingface-hub
     #   opentelemetry-api
     #   psycopg
     #   pydantic

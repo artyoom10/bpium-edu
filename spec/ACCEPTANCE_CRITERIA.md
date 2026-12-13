@@ -11,7 +11,7 @@
 - [x] A06 GitHub Actions запускает проверки.
 
 ## B. Web и Backend
-- [ ] B01 Streamlit публично доступен.
+- [ ] B01 Streamlit публично доступен. DEFERRED по D-022.
 - [x] B02 FastAPI доступен отдельно и имеет `/health`.
 - [x] B03 FastAPI `/docs` доступен разработчику.
 - [x] B04 Streamlit обращается к FastAPI через API-клиент.
