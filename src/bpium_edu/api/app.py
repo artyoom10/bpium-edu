@@ -24,6 +24,7 @@ from bpium_edu.repositories.postgres import (
     StorageUnavailable,
 )
 from bpium_edu.schemas.health import Health, SystemStatus
+from bpium_edu.services.semantic import installed
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -138,7 +139,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def status() -> SystemStatus:
         state = storage_status()
         return SystemStatus(
-            ml_mode=settings.ml_mode, storage=state, learning_available=state == "available"
+            ml_mode=settings.ml_mode,
+            storage=state,
+            learning_available=state == "available",
+            semantic_installed=settings.ml_mode == "local" and installed(),
         )
 
     return app

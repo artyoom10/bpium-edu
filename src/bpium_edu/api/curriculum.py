@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from bpium_edu.api.security import admin_user, current_user, get_repository, require_api_key
 from bpium_edu.domain.users import User
@@ -17,8 +17,11 @@ from bpium_edu.schemas.curriculum import (
     Topic,
     TopicCreate,
 )
+from bpium_edu.schemas.nli import CheckText
 from bpium_edu.schemas.scenario import ScenarioAttempt, ScenarioSubmission
-from bpium_edu.schemas.search import SearchResults
+from bpium_edu.schemas.search import Alignment, SearchResults
+from bpium_edu.services import semantic
+from bpium_edu.services.nli import load_rubrics
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_api_key)])
 Repository = Annotated[PostgresRepository, Depends(get_repository)]
@@ -118,9 +121,35 @@ def progress(user: Learner, repository: Repository):
 
 @router.get("/materials/search", response_model=SearchResults, tags=["search"])
 def search(
+    request: Request,
     user: Learner,
     repository: Repository,
     q: str = Query(min_length=2, max_length=300),
     limit: int = Query(default=5, ge=1, le=10),
+    by_meaning: bool = False,
 ):
+    if by_meaning:
+        if request.app.state.settings.ml_mode == "local" and semantic.installed() and q.strip():
+            chunks = repository.visible_chunks(user.id, semantic.MAX_PASSAGES + 1)
+            try:
+                return semantic.rank(q.strip(), chunks, limit)
+            except semantic.ModelUnavailable:
+                pass
+        fallback = repository.search(user.id, q.strip(), limit)
+        return fallback.model_copy(update={"method": "lexical_fallback"})
     return repository.search(user.id, q.strip(), limit)
+
+
+@router.post("/reasoning/passages", tags=["learning"])
+def match_passages(request: Request, item: CheckText) -> Alignment:
+    rubric = load_rubrics().get(item.code)
+    if rubric is None:
+        raise HTTPException(422, "Unknown exercise")
+    if request.app.state.settings.ml_mode != "local":
+        raise HTTPException(503, "Local model disabled")
+    try:
+        return semantic.align(item.text, list(rubric.criteria))
+    except ValueError as exc:
+        raise HTTPException(422, "Expected 2–24 sentences") from exc
+    except semantic.ModelUnavailable as exc:
+        raise HTTPException(503, "Local model unavailable") from exc

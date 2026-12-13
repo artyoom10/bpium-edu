@@ -17,5 +17,9 @@ class SourceFragment(BaseModel):
 
 
 class SearchResults(BaseModel):
-    method: Literal["postgres_fts_ru"] = "postgres_fts_ru"
+    method: Literal["postgres_fts_ru", "e5_int8", "lexical_fallback"] = "postgres_fts_ru"
     fragments: list[SourceFragment]
+
+
+class Alignment(BaseModel):
+    quotes: tuple[str, str, str]

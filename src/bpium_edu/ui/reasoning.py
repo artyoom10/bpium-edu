@@ -70,7 +70,50 @@ def _calculation(correct: bool):
         st.warning("Число расходится с ключом.")
 
 
-def _personal(case: BusinessCase, rubric: Rubric):
+def _find_quotes(rubric: Rubric, answer: Solution):
+    from bpium_edu.core.config import UISettings
+    from bpium_edu.schemas.search import Alignment
+    from bpium_edu.ui.client import APIClient, BackendUnavailable
+
+    st.subheader("Где в решении объяснён каждый шаг?")
+    st.caption(
+        "Разделите ответ на 2–24 предложения. E5 подберёт к каждому критерию "
+        "близкую фразу из вашего текста. Даже ошибочная фраза может оказаться близкой."
+    )
+    key = "matches_" + rubric.code
+    digest = rubric.digest(answer.text)
+    if st.button("Найти фразы на этом ПК", key="match_" + rubric.code):
+        st.session_state.pop(key, None)
+        try:
+            settings = UISettings()
+            if settings.backend_url.host not in ("127.0.0.1", "localhost", "::1"):
+                st.warning("Поиск фраз доступен только на локальном сервере.")
+                return
+            with st.spinner("E5 сопоставляет текст с критериями…"):
+                result = APIClient(settings).request(
+                    "POST",
+                    "reasoning/passages",
+                    Alignment,
+                    payload={"code": rubric.code, "text": answer.text},
+                )
+        except (ValidationError, BackendUnavailable) as exc:
+            if isinstance(exc, BackendUnavailable) and exc.status_code == 422:
+                st.warning("Нужно от двух до 24 предложений. Разделите их точкой или переносом.")
+            else:
+                st.warning("Локальная модель недоступна или занята. Используйте самопроверку.")
+            return
+        st.session_state[key] = (digest, result.quotes)
+    saved = st.session_state.get(key)
+    if saved and saved[0] == digest:
+        for i, (criterion, quote) in enumerate(zip(rubric.criteria, saved[1], strict=True), 1):
+            with st.container(border=True):
+                st.write(f"**{i}.** {criterion}")
+                st.caption("Ближайшее предложение")
+                st.text(quote)
+        st.caption("Сравните смысл и числа. Если шаг пропущен, добавьте его и повторите поиск.")
+
+
+def _personal(case: BusinessCase, rubric: Rubric, local: bool):
     st.info(
         "Используйте только вымышленный пример. Не вводите личные данные или сведения компании."
     )
@@ -93,6 +136,8 @@ def _personal(case: BusinessCase, rubric: Rubric):
         st.caption("Отметьте пункты, которые вы объяснили в ответе.")
         for i, criterion in enumerate(rubric.criteria):
             st.checkbox(criterion, key=f"check_{rubric.digest(answer.text)}_{i}")
+    if local:
+        _find_quotes(rubric, answer)
     st.subheader("Анализ объяснения в Colab")
     st.write(
         "Скопируйте строку в запрос ноутбука и выполните ячейки на бесплатном GPU. "
@@ -118,7 +163,7 @@ def _personal(case: BusinessCase, rubric: Rubric):
     _show(case, rubric, answer, evidence, None)
 
 
-def reasoning(content: Path):
+def reasoning(content: Path, *, local: bool = False):
     st.title("Разбор решения")
     st.caption("Тренировка · Оценка модели не записывается в профиль")
     course = BusinessCourse.model_validate_json((content / "business.json").read_bytes())
@@ -148,7 +193,7 @@ def reasoning(content: Path):
         st.link_button("Справка Bpium", str(case.source_url))
     st.write(case.questions[2].prompt)
     if mode == "Своё решение":
-        _personal(case, rubric)
+        _personal(case, rubric, local)
         return
     if pilot is None:
         return

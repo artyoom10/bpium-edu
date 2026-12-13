@@ -247,7 +247,7 @@ def admin(client: APIClient, token: str, user: User) -> None:
 def clear_session() -> None:
     for key in list(st.session_state):
         if key in {"session_token", "review_notice", "admin_notice"} or key.startswith(
-            ("feedback_", "pending_", "answer_", "reviews_", "flow_")
+            ("feedback_", "pending_", "answer_", "reviews_", "flow_", "matches_")
         ):
             del st.session_state[key]
 
@@ -256,20 +256,32 @@ def search_materials(client: APIClient, token: str) -> None:
     from urllib.parse import urlencode
 
     st.title("Поиск по материалам")
-    st.caption("Поиск по словам в опубликованных материалах. Ответы AI пока не генерируются.")
+    st.caption("Поиск по опубликованным материалам с указанием источника.")
     with st.form("material_search"):
         query = st.text_input(
             "Что найти?", max_chars=300, placeholder="Например: обязательное поле"
         )
+        semantic = st.checkbox("Если нет совпадений по словам, искать по смыслу с E5")
         submitted = st.form_submit_button("Найти")
     if not submitted:
         return
     if len(query.strip()) < 2:
         st.warning("Введите хотя бы два символа.")
         return
+    params = {"q": query.strip()}
     results = client.request(
-        "GET", "materials/search?" + urlencode({"q": query.strip()}), SearchResults, token=token
+        "GET", "materials/search?" + urlencode(params), SearchResults, token=token
     )
+    if semantic and not results.fragments:
+        params.update(by_meaning="true", limit="3")
+        with st.spinner("E5 ищет близкие по смыслу материалы…"):
+            results = client.request(
+                "GET", "materials/search?" + urlencode(params), SearchResults, token=token
+            )
+    if results.method == "lexical_fallback":
+        st.warning("E5 недоступна или занята. Выполнен поиск по словам.")
+    elif results.method == "e5_int8":
+        st.caption("E5 · Ближайшие фрагменты могут не отвечать на вопрос. Сверьте источник.")
     if not results.fragments:
         st.info("Подходящих фрагментов нет. Попробуйте другие ключевые слова.")
     for fragment in results.fragments:

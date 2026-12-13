@@ -19,3 +19,4 @@ class SystemStatus(BaseModel):
     ml: Literal["not_configured", "available", "unavailable"] = "not_configured"
     ml_mode: Literal["local", "colab", "external"]
     learning_available: bool = False
+    semantic_installed: bool = False

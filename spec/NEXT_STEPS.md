@@ -2,8 +2,9 @@
 
 1. Проверить Git/status/remote и результат последнего GitHub Actions run.
    Запуск Colab подтверждён, результаты в docs/research/colab-pilot.md.
-2. T04: сравнить E5 с лексическим поиском, расширить набор независимых запросов.
-   Начальные материалы: content/foundation.json и docs/research/content-provenance.md.
+2. T04: E5 и поиск по словам сопоставлены, см. docs/research/retrieval.md.
+   Нужны независимые запросы, обработка нерелевантных результатов и оценка
+   генерации с источниками.
 3. T05: завершить ML Gateway и оценочный набор. Ноутбук одного вопроса проверен
    на Tesla T4. Импорт и модерация multiple_choice проверены,
    см. docs/question-review.md. Сохранить обязательную ручную сверку.

@@ -40,7 +40,7 @@
 - [x] E02 Есть baseline-инференс (Colab, Tesla T4).
 - [ ] E03 ML Gateway поддерживает выбранные режимы.
 - [ ] E04 Есть health check и ошибки provider.
-- [ ] E05 RAG возвращает фрагменты с provenance.
+- [x] E05 Поиск для RAG возвращает фрагменты с provenance. Генерация по ним ещё в плане.
 - [x] E06 Задание валидируется схемой (multiple_choice).
 - [x] E07 Непроверенное задание не выдаётся как APPROVED (T05, multiple_choice).
 - [ ] E08 Есть evaluation dataset.

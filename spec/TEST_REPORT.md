@@ -268,3 +268,17 @@
   MiniLM не подтвердила ни одного правильного пункта. [Измерения](../docs/research/local-models.md).
 - `uv run pytest tests/test_local_models.py tests/test_safety_scan.py tests/test_reasoning.py tests/test_api.py -q --tb=short`
   — 16 passed. Ruff check и format --check прошли.
+
+## 2026-12-13 — T04/T07, E5 в приложении
+- [CI e73bdb7](https://github.com/artyoom10/bpium-edu/actions/runs/49150989457) прошёл.
+- `uv run pytest tests/test_semantic.py -q -s --tb=short` — 7 passed.
+  Проверены API и UI с моделью на CPU, отказ при таймауте и конкурентном запуске,
+  запасной поиск, ограничение доступа и сброс результатов при изменении текста.
+- [Сравнение retrieval](../docs/research/retrieval.md) по девяти темам.
+  Комбинированная выдача дала 15/15 и 6/9. По предложениям — 28/35
+  (`uv run python -m scripts.evaluate_e5`). [Условия](../docs/research/local-models.md).
+- Запущенный локальный FastAPI /ready — ready, semantic_installed — true.
+  В POST /api/v1/reasoning/passages по логистике получены три предложения за 2,14 с.
+- `uv run pytest -q --tb=short` — 118 passed за 125,60 с без пропусков.
+  Ruff check и format --check прошли. В CI нет весов и три проверки E5 с весами
+  пропускаются. Для них выполнен локальный запуск.

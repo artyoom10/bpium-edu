@@ -316,6 +316,20 @@ class PostgresRepository:
             ).fetchall()
         return [Progress.model_validate(row) for row in rows]
 
+    def visible_chunks(self, actor: UUID, limit: int) -> list[SourceFragment]:
+        # RLS on material_chunks restricts even administrators to published material.
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                "select m.id,m.topic_id,m.title,m.content,t.source_url,t.verified_at,"
+                "encode(sha256(convert_to(t.title || E'\\n' || t.body,'UTF8')),'hex') "
+                "as content_sha256,0 as rank "
+                "from material_chunks m join topics t on t.id=m.topic_id "
+                "where m.content not like 'Дополнительный источник: %%' "
+                "order by m.topic_id,m.position limit %s",
+                (limit,),
+            ).fetchall()
+        return [SourceFragment.model_validate(row) for row in rows]
+
     def search(self, actor: UUID, query: str, limit: int = 5) -> SearchResults:
         with self.connection(actor) as conn:
             rows = conn.execute(

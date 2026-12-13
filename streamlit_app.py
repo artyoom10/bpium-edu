@@ -79,7 +79,7 @@ elif page == "Конструктор" and not st.session_state.get("session_toke
     st.caption("Войдите в аккаунт, чтобы сохранять проверенные схемы в профиле.")
     scenario()
 elif page == "Разбор решения":
-    reasoning(PILOT.parent)
+    reasoning(PILOT.parent, local=True)
 elif page == "Гостевая практика":
     guest(PILOT.with_name("foundation.json"))
 elif page == "Эксперимент Qwen":
@@ -105,6 +105,13 @@ elif page == "Состояние системы":
         else:
             st.warning("Хранилище недоступно. Проверьте запуск локальной PostgreSQL.")
         st.info("Генерация онлайн не подключена. Запись запуска доступна в «Эксперимент Qwen».")
+        if result.semantic_installed:
+            st.info(
+                "Файлы E5 найдены на ПК. Модель запускается по запросу в разделе «Поиск» "
+                "или «Разбор решения»."
+            )
+        else:
+            st.caption("E5 не установлена или отключена. Доступен поиск по словам.")
         st.caption(f"Выбранный режим ML: {result.ml_mode}")
 else:
     try:

@@ -40,3 +40,9 @@ class E5(Encoder):
         if vector.shape != (384,) or not np.isfinite(norm) or not norm:
             raise ValueError("Unexpected embedding")
         return vector / norm
+
+    def score(self, queries: list[str], texts: list[str]) -> list[list[float]]:
+        import numpy as np
+
+        index = np.stack([self.embed(text, query=False) for text in texts])
+        return [(index @ self.embed(q, query=True)).tolist() for q in queries]
