@@ -49,6 +49,13 @@ class Task(BaseModel):
     verified_at: date
 
 
+class Recommendation(BaseModel):
+    task: Task
+    topic: Topic
+    level: int = Field(ge=1, le=3)
+    reason: str
+
+
 class Submission(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answer_index: int | None = Field(default=None, ge=0, le=7, strict=True)

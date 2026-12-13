@@ -11,6 +11,7 @@ from bpium_edu.schemas.curriculum import (
     Course,
     CourseCreate,
     Progress,
+    Recommendation,
     Submission,
     Task,
     Topic,
@@ -88,6 +89,11 @@ def submit(task_id: UUID, submission: Submission, user: Learner, repository: Rep
 @router.get("/attempts", response_model=list[Attempt], tags=["learning"])
 def attempts(user: Learner, repository: Repository, offset: int = Query(default=0, ge=0, le=10000)):
     return repository.attempts(user.id, offset)
+
+
+@router.get("/courses/{course_id}/recommendation", tags=["learning"])
+def recommendation(course_id: UUID, user: Learner, repository: Repository) -> Recommendation | None:
+    return repository.recommendation(user.id, course_id)
 
 
 @router.get("/progress", response_model=list[Progress], tags=["learning"])

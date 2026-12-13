@@ -6,12 +6,14 @@ import psycopg
 from psycopg.rows import dict_row
 
 from bpium_edu.core.config import Settings
+from bpium_edu.domain.recommendation import Candidate, recommend
 from bpium_edu.domain.users import User
 from bpium_edu.schemas.curriculum import (
     Attempt,
     Course,
     CourseCreate,
     Progress,
+    Recommendation,
     Submission,
     Task,
     Topic,
@@ -228,6 +230,36 @@ class PostgresRepository:
                 (actor, offset),
             ).fetchall()
         return [Attempt.model_validate(row) for row in rows]
+
+    def recommendation(self, actor: UUID, course_id: UUID) -> Recommendation | None:
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                """select q.id task_id,q.competency_id,q.position,q.task_type='numeric' as numeric,
+                          coalesce(a.attempts,0) attempts,a.score,a.created_at last_at
+                   from tasks q join topics t on t.id=q.topic_id
+                   join courses c on c.id=t.course_id
+                   left join lateral (
+                       select score,created_at,count(*) over () attempts from task_attempts
+                       where user_id=%s and task_id=q.id order by attempt_no desc limit 1
+                   ) a on true
+                   where c.id=%s and c.published and t.published
+                     and q.verification_status='APPROVED'
+                   order by t.position,t.id,q.position,q.id""",
+                (actor, course_id),
+            ).fetchall()
+            choice = recommend([Candidate(**row) for row in rows])
+            if not choice:
+                return None
+            row = conn.execute(
+                """select to_jsonb(t) topic,to_jsonb(q) task from tasks q
+                   join topics t on t.id=q.topic_id join courses c on c.id=t.course_id
+                   where q.id=%s and c.id=%s and c.published and t.published
+                     and q.verification_status='APPROVED'""",
+                (choice.item.task_id, course_id),
+            ).fetchone()
+        if not row:
+            return None
+        return Recommendation(**row, reason=choice.reason, level=choice.item.level)
 
     def progress(self, actor: UUID) -> list[Progress]:
         with self.connection(actor) as conn:

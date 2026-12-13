@@ -228,3 +228,12 @@
 - Совпали ID и исходники всех семи ячеек и пары значений с digest отдельного
   результата из теста. После очистки `uv run pytest tests/test_notebook.py tests/test_reasoning.py -q --tb=short`
   — 7 passed. Повторный запуск GPU не требовался.
+
+## 2026-12-13 — T08, подбор по профилю
+- [CI ade079b](https://github.com/artyoom10/bpium-edu/actions/runs/49148191463) прошёл.
+- `uv run pytest tests/test_recommendation.py -q --tb=short` — 5 passed.
+  Проверены границы 2 и 7 дней, смена уровня после ошибки, возврат к расчёту,
+  изоляция профилей через PostgreSQL, запрет анонимного доступа, работа
+  переключателя и обновление задания в AppTest через живой HTTP.
+- `uv run pytest -q --tb=short` — 96 passed, одно предупреждение Starlette.
+  Ruff check и format --check прошли. Сравнение учебного эффекта не проводилось.

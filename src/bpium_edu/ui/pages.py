@@ -5,7 +5,7 @@ import streamlit as st
 
 from bpium_edu.domain.users import User
 from bpium_edu.schemas.auth import Session
-from bpium_edu.schemas.curriculum import Attempt, Course, Progress, Task, Topic
+from bpium_edu.schemas.curriculum import Attempt, Course, Progress, Recommendation, Task, Topic
 from bpium_edu.schemas.search import SearchResults
 from bpium_edu.ui.client import APIClient, BackendUnavailable
 
@@ -44,6 +44,18 @@ def catalog(client: APIClient, token: str) -> None:
     )
     course = course_map[course_id]
     st.write(course.description)
+    if st.toggle("Подобрать задание по моим попыткам"):
+        suggestion = client.request(
+            "GET", f"courses/{course.id}/recommendation", Recommendation | None, token=token
+        )
+        if suggestion is None:
+            st.info("Сейчас нет заданий для рекомендации. Можно выбрать тему вручную.")
+            return
+        st.info(f"Уровень {suggestion.level} из 3. {suggestion.reason}")
+        st.caption("Уровни практики — первый вопрос, следующие вопросы, расчёт.")
+        _practice(client, token, suggestion.topic, [suggestion.task])
+        st.button("Обновить рекомендацию", key="next_task")
+        return
     topics = client.request("GET", f"courses/{course.id}/topics", list[Topic], token=token)
     if not topics:
         st.info("Темы ещё не опубликованы.")
@@ -53,13 +65,17 @@ def catalog(client: APIClient, token: str) -> None:
         "Тема", topic_map, format_func=lambda key: f"{topic_map[key].title} · {key[:8]}"
     )
     topic = topic_map[topic_id]
+    tasks = client.request("GET", f"topics/{topic.id}/tasks", list[Task], token=token)
+    _practice(client, token, topic, tasks)
+
+
+def _practice(client: APIClient, token: str, topic: Topic, tasks: list[Task]) -> None:
     st.subheader(topic.title)
     st.markdown(topic.body)
     if topic.source_url:
         st.link_button("Официальный источник", str(topic.source_url))
         st.caption(f"Сверено с источником: {topic.verified_at}")
     st.subheader("Практика")
-    tasks = client.request("GET", f"topics/{topic.id}/tasks", list[Task], token=token)
     if not tasks:
         st.info("Проверенных заданий для этой темы пока нет.")
     for task in tasks:
