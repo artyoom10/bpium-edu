@@ -220,3 +220,11 @@
 - `uv run pytest -q --tb=short` — 91 passed, предупреждение Starlette об httpx.
   `uv run ruff check .` и `uv run ruff format --check .` прошли. FastAPI /ready
   подтвердил доступность БД, Streamlit на 8501 ответил HTTP 200.
+
+## 2026-12-13 — T07, повторная проверка ноутбука
+- [CI 720059a](https://github.com/artyoom10/bpium-edu/actions/runs/49016443282) прошёл.
+  [CI 55f118e](https://github.com/artyoom10/bpium-edu/actions/runs/49017558092) завершился
+  ошибкой. Локально воспроизведено падение проверки пустых outputs после сохранения Colab.
+- Совпали ID и исходники всех семи ячеек и пары значений с digest отдельного
+  результата из теста. После очистки `uv run pytest tests/test_notebook.py tests/test_reasoning.py -q --tb=short`
+  — 7 passed. Повторный запуск GPU не требовался.
