@@ -25,7 +25,9 @@ def test_overview_explains_current_scope():
     app = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not app.exception
     assert "Bpium" in app.title[1].value
-    assert "ещё разрабатываются" in app.info[0].value
+    assert "согласование заявки" in app.info[0].value
+    assert "ручной обмен с Colab" in app.info[0].value
+    assert "Конструктор" in app.sidebar.radio[0].options
 
 
 @pytest.mark.ui
