@@ -249,3 +249,15 @@
 - Первый полный прогон выявил устаревшую проверку старого описания главной.
   После её актуализации `uv run pytest -q --tb=short` — 106 passed, предупреждение
   Starlette. Ruff check и format --check прошли.
+
+## 2026-12-13 — T09, отправка схем
+- [CI 07c129c](https://github.com/artyoom10/bpium-edu/actions/runs/49149518194) прошёл.
+- `uv run pytest tests/test_scenario_history.py -q --tb=short` — 2 passed.
+  Проверены запрет клиентского балла, повтор без дубликата, конфликт при подмене,
+  история 8/8 и 6/8, изоляция второго пользователя через API и прямой SELECT
+  с ролью приложения. AppTest прошёл путь до отображения схемы в профиле.
+- `uv run python scripts/local_db.py migrate` применил 007 локально, повтор
+  пропустил применённые миграции. После перезапуска FastAPI /ready — ready,
+  в OpenAPI видны GET и POST, запрос без сессии получил 401.
+- `uv run pytest -q --tb=short` — 108 passed. Одно предупреждение Starlette
+  о httpx в TestClient. Ruff check и format --check прошли.

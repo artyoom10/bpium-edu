@@ -1,8 +1,19 @@
-"""Visual editor for the purchasing approval exercise. Session-local and offline."""
+"""Offline purchasing editor with optional submission to a learner profile."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+from uuid import uuid4
 
 import streamlit as st
 
 from bpium_edu.domain.scenario import KINDS, Edge, Graph, Node, evaluate, exercise, simulate
+from bpium_edu.schemas.scenario import ScenarioAttempt
+
+if TYPE_CHECKING:
+    from bpium_edu.ui.client import APIClient
+
+ATTEMPTS = "scenarios/purchase/attempts"
 
 MODES = {
     "repair": ("Исправить ошибку", "Найдите сумму, для которой нарушена маршрутизация.", "gate"),
@@ -139,7 +150,7 @@ def _report(graph: Graph):
     st.caption("«Не задан» означает, что однозначный статус по схеме получить нельзя.")
 
 
-def scenario() -> None:
+def scenario(client: APIClient | None = None, token: str | None = None) -> None:
     st.title("Согласование закупки")
     st.caption("Конструктор · Учебная схема без доступа к рабочему Bpium")
     st.write(
@@ -187,9 +198,27 @@ def scenario() -> None:
         )
     snapshot = graph.model_dump_json()
     if review.button("Проверить", type="primary", key=key + "check"):
+        if st.session_state.get(key + "checked") != snapshot:
+            st.session_state[key + "request"] = str(uuid4())
         st.session_state[key + "checked"] = snapshot
     if st.session_state.get(key + "checked") == snapshot:
         _report(graph)
+        if client and token and st.button("Отправить в мой профиль", key=key + "save"):
+            result = client.request(
+                "POST",
+                ATTEMPTS,
+                ScenarioAttempt,
+                token=token,
+                payload={
+                    "mode": mode,
+                    "graph": graph.model_dump(),
+                    "request_id": st.session_state.setdefault(key + "request", str(uuid4())),
+                },
+            )
+            st.success(
+                f"Схема сохранена. Оценка сервера — {result.score} из 8. "
+                "История доступна в разделе «Мой прогресс»."
+            )
         st.download_button(
             "Скачать схему", graph.model_dump_json(indent=2), "purchase.json", "application/json"
         )
@@ -197,3 +226,25 @@ def scenario() -> None:
         "Черновики хранятся в текущей сессии. Формат JSON учебный. "
         "Свойства платформы сверх справки — UNVERIFIED. Сверено 13.12.2026."
     )
+
+
+def scenario_history(client: APIClient, token: str) -> None:
+    st.subheader("Согласование закупки")
+    page = st.number_input("Страница схем", min_value=1, max_value=1001, value=1)
+    rows = client.request(
+        "GET", f"{ATTEMPTS}?offset={(page - 1) * 10}", list[ScenarioAttempt], token=token
+    )
+    if not rows:
+        st.caption("На этой странице пока нет отправленных схем.")
+    for row in rows:
+        with st.expander(f"{row.score}/8 · {MODES[row.mode][0]} · {row.created_at.isoformat()}"):
+            st.graphviz_chart(diagram(row.graph, ""), width=460)
+            for label, ok in row.checks.items():
+                st.write(("✓ " if ok else "✗ ") + label)
+            st.download_button(
+                "Скачать схему",
+                row.graph.model_dump_json(indent=2),
+                "purchase.json",
+                "application/json",
+                key=f"flow_get_{row.id}",
+            )

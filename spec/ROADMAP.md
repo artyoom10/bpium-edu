@@ -104,6 +104,7 @@ VERIFIED локально: 43 passed, включая learner/admin AppTest → H
 - [x] Реализовать связи и порядок.
 - [x] Реализовать Fill/Configure/Order/Repair/Build.
 - [x] Детерминированная проверка.
+- [x] Отправка проверенной схемы и личная история в PostgreSQL.
 - [ ] LLM feedback с rubric.
 - [x] Проверенные учебные задания.
 

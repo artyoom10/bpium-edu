@@ -4,9 +4,11 @@ from uuid import UUID
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from bpium_edu.core.config import Settings
 from bpium_edu.domain.recommendation import Candidate, recommend
+from bpium_edu.domain.scenario import evaluate
 from bpium_edu.domain.users import User
 from bpium_edu.schemas.curriculum import (
     Attempt,
@@ -19,6 +21,7 @@ from bpium_edu.schemas.curriculum import (
     Topic,
     TopicCreate,
 )
+from bpium_edu.schemas.scenario import ScenarioAttempt, ScenarioSubmission
 from bpium_edu.schemas.search import SearchResults, SourceFragment
 
 
@@ -260,6 +263,40 @@ class PostgresRepository:
         if not row:
             return None
         return Recommendation(**row, reason=choice.reason, level=choice.item.level)
+
+    def save_scenario(self, actor: UUID, submission: ScenarioSubmission) -> ScenarioAttempt:
+        checks = evaluate(submission.graph)
+        with self.connection(actor) as conn:
+            conn.execute(
+                """insert into scenario_attempts(user_id,request_id,mode,graph,checks,score)
+                   values (%s,%s,%s,%s,%s,%s) on conflict (user_id,request_id) do nothing""",
+                (
+                    actor,
+                    submission.request_id,
+                    submission.mode,
+                    Jsonb(submission.graph.model_dump()),
+                    Jsonb(checks),
+                    sum(checks.values()),
+                ),
+            )
+            row = conn.execute(
+                """select id,request_id,mode,graph,checks,score,created_at from scenario_attempts
+                   where user_id=%s and request_id=%s""",
+                (actor, submission.request_id),
+            ).fetchone()
+            attempt = ScenarioAttempt.model_validate(row)
+            if attempt.mode != submission.mode or attempt.graph != submission.graph:
+                raise RecordConflict
+        return attempt
+
+    def scenario_history(self, actor: UUID, offset: int) -> list[ScenarioAttempt]:
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                """select id,request_id,mode,graph,checks,score,created_at from scenario_attempts
+                   where user_id=%s order by created_at desc,id limit 10 offset %s""",
+                (actor, offset),
+            ).fetchall()
+        return [ScenarioAttempt.model_validate(row) for row in rows]
 
     def progress(self, actor: UUID) -> list[Progress]:
         with self.connection(actor) as conn:

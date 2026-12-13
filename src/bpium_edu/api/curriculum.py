@@ -17,6 +17,7 @@ from bpium_edu.schemas.curriculum import (
     Topic,
     TopicCreate,
 )
+from bpium_edu.schemas.scenario import ScenarioAttempt, ScenarioSubmission
 from bpium_edu.schemas.search import SearchResults
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_api_key)])
@@ -94,6 +95,20 @@ def attempts(user: Learner, repository: Repository, offset: int = Query(default=
 @router.get("/courses/{course_id}/recommendation", tags=["learning"])
 def recommendation(course_id: UUID, user: Learner, repository: Repository) -> Recommendation | None:
     return repository.recommendation(user.id, course_id)
+
+
+@router.post("/scenarios/purchase/attempts", tags=["learning"])
+def save_scenario(
+    submission: ScenarioSubmission, user: Learner, repository: Repository
+) -> ScenarioAttempt:
+    return repository.save_scenario(user.id, submission)
+
+
+@router.get("/scenarios/purchase/attempts", tags=["learning"])
+def scenario_history(
+    user: Learner, repository: Repository, offset: int = Query(default=0, ge=0, le=10000)
+) -> list[ScenarioAttempt]:
+    return repository.scenario_history(user.id, offset)
 
 
 @router.get("/progress", response_model=list[Progress], tags=["learning"])

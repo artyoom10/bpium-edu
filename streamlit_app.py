@@ -20,7 +20,7 @@ from bpium_edu.ui.pages import (
 )
 from bpium_edu.ui.reasoning import reasoning
 from bpium_edu.ui.review import review_page
-from bpium_edu.ui.scenario import scenario
+from bpium_edu.ui.scenario import scenario, scenario_history
 
 PILOT = Path(__file__).resolve().parent / "content" / "colab-pilot.json"
 
@@ -75,7 +75,8 @@ if page == "Обзор":
 elif page == "Бизнес-кейсы":
     st.info("Чтобы сохранить попытки в профиле, откройте «Курсы» → «Бизнес-процессы в Bpium».")
     business(PILOT.with_name("business.json"))
-elif page == "Конструктор":
+elif page == "Конструктор" and not st.session_state.get("session_token"):
+    st.caption("Войдите в аккаунт, чтобы сохранять проверенные схемы в профиле.")
     scenario()
 elif page == "Разбор решения":
     reasoning(PILOT.parent)
@@ -121,8 +122,11 @@ else:
                 st.rerun()
             if page == "Курсы":
                 catalog(client, token)
+            elif page == "Конструктор":
+                scenario(client, token)
             elif page == "Мой прогресс":
                 history(client, token)
+                scenario_history(client, token)
             elif page == "Поиск":
                 search_materials(client, token)
             elif page == "Администрирование":
