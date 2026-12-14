@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from bpium_edu.api.security import admin_user, current_user, get_repository, require_api_key
+from bpium_edu.domain import automation
 from bpium_edu.domain.users import User
 from bpium_edu.repositories.postgres import PostgresRepository
 from bpium_edu.schemas.curriculum import (
@@ -98,6 +99,22 @@ def attempts(user: Learner, repository: Repository, offset: int = Query(default=
 @router.get("/courses/{course_id}/recommendation", tags=["learning"])
 def recommendation(course_id: UUID, user: Learner, repository: Repository) -> Recommendation | None:
     return repository.recommendation(user.id, course_id)
+
+
+@router.post("/automation/attempts", tags=["learning"])
+def submit_automation(
+    answer: automation.Submission, user: Learner, repository: Repository
+) -> automation.Verdict:
+    result = automation.check(answer)
+    repository.save_automation(
+        user.id, answer.request_id, answer.skill, answer.value, result.passed
+    )
+    return result
+
+
+@router.get("/automation/attempts", tags=["learning"])
+def automation_progress(user: Learner, repository: Repository) -> dict:
+    return repository.automation_progress(user.id)
 
 
 @router.post("/scenarios/purchase/attempts", tags=["learning"])

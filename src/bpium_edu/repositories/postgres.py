@@ -264,6 +264,33 @@ class PostgresRepository:
             return None
         return Recommendation(**row, reason=choice.reason, level=choice.item.level)
 
+    def save_automation(
+        self, actor: UUID, request_id: UUID, skill: str, value: str, passed: bool
+    ) -> None:
+        digest = sha256(value.encode()).hexdigest()
+        with self.connection(actor) as conn:
+            conn.execute(
+                """insert into automation_attempts(user_id,request_id,skill,answer_hash,passed)
+                   values (%s,%s,%s,%s,%s) on conflict (user_id,request_id) do nothing""",
+                (actor, request_id, skill, digest, passed),
+            )
+            previous = conn.execute(
+                """select skill,answer_hash from automation_attempts
+                   where user_id=%s and request_id=%s""",
+                (actor, request_id),
+            ).fetchone()
+            if previous != {"skill": skill, "answer_hash": digest}:
+                raise RecordConflict
+
+    def automation_progress(self, actor: UUID) -> dict:
+        with self.connection(actor) as conn:
+            rows = conn.execute(
+                """select skill,bool_or(passed) as passed,count(*) as tries
+                   from automation_attempts where user_id=%s group by skill""",
+                (actor,),
+            ).fetchall()
+        return {r["skill"]: {"passed": r["passed"], "tries": r["tries"]} for r in rows}
+
     def save_scenario(self, actor: UUID, submission: ScenarioSubmission) -> ScenarioAttempt:
         checks = evaluate(submission.graph)
         with self.connection(actor) as conn:

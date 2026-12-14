@@ -71,7 +71,7 @@ def _art(markup: str, color: str = "black") -> str:
 
 def theme(public=False):
     css = Path(__file__).with_name("theme.css").read_text(encoding="utf-8")
-    indices = [1, 2, 3, 5, 8] if public else range(len(NAV))
+    indices = [1, 2, 3, 5, 8] if public else [0, 1, 7, *range(2, len(NAV))]
     for i, index in enumerate(indices, 1):
         data = quote(icon(NAV[index]))
         css += (
@@ -101,7 +101,6 @@ def overview():
     topics = BusinessCourse.bundled().topics
     active = {t.code: st.session_state.get("quiz_" + t.code) for t in topics}
     completed = sum(1 for q in active.values() if q and q.finished)
-    st.html(_art(Path(__file__).with_name("banner.html").read_text(encoding="utf-8")))
     st.html(
         '<div class="edu-row"><strong>Выберите бизнес-ситуацию</strong>'
         f"<span>В этой сессии пройдено {completed} из {len(topics)}</span></div>"

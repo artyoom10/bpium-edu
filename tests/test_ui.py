@@ -25,7 +25,9 @@ def test_overview_explains_current_scope():
     app = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not app.exception
     assert len([b for b in app.button if b.key.startswith("start_biz-")]) == 6
-    assert any("Как бы вы поступили?" in x.proto.body for x in app.get("html"))
+    assert any("Карта навыков" in x.proto.body for x in app.get("html"))
+    assert any("Кто согласует заявку?" in x.proto.body for x in app.get("html"))
+    assert app.button(key="learn_department").label == "Начать"
     assert "Конструктор" in app.sidebar.radio[0].options
 
 

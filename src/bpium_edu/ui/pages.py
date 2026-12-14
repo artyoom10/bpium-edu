@@ -28,8 +28,9 @@ def account(client: APIClient) -> None:
             st.success("Аккаунт создан. Теперь войдите с этим логином и паролем.")
         else:
             session = client.request("POST", "auth/login", Session, payload=payload)
+            clear_session()
             st.session_state["session_token"] = session.access_token
-            st.success("Вход выполнен. Откройте раздел «Курсы».")
+            st.success("Вход выполнен. На вкладке «Обзор» откройте карту навыков.")
 
 
 def catalog(client: APIClient, token: str) -> None:
@@ -316,6 +317,7 @@ def clear_session() -> None:
                 "answer_",
                 "reviews_",
                 "flow_",
+                "lab_",
                 "matches_",
                 "coach_",
                 "plan_",

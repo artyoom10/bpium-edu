@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from bpium_edu.core.config import UISettings
 from bpium_edu.domain.users import User
+from bpium_edu.ui.automation import skill_map, workshop
 from bpium_edu.ui.business import business
 from bpium_edu.ui.client import APIClient, BackendUnavailable
 from bpium_edu.ui.experiment import experiment
@@ -32,6 +33,7 @@ with st.sidebar:
         "Раздел",
         [
             "Обзор",
+            "Закупки",
             "Бизнес-кейсы",
             "Конструктор",
             "Разбор решения",
@@ -51,8 +53,28 @@ with st.sidebar:
     st.divider()
     st.caption("Индивидуальный проект · КГЭУ")
 
-if page == "Обзор":
-    overview()
+if page in {"Обзор", "Закупки"}:
+    try:
+        token = st.session_state.get("session_token")
+        client = APIClient(UISettings()) if token else None
+        if token:
+            user = client.request("GET", "me", User, token=token)
+            st.sidebar.caption(f"{user.username} · {user.role}")
+            if st.sidebar.button("Выйти"):
+                logout(client, token)
+                st.rerun()
+        if page == "Обзор":
+            skill_map(client, token)
+            with st.expander("Дополнительная практика · викторины по бизнесу"):
+                overview()
+        else:
+            workshop(client, token)
+    except BackendUnavailable as exc:
+        if exc.status_code == 401:
+            clear_session()
+        st.warning(str(exc))
+    except ValidationError:
+        st.error("Проверьте настройки подключения к серверу.")
 elif page == "Бизнес-кейсы":
     business(PILOT.with_name("business.json"), local=True)
 elif page == "Конструктор" and not st.session_state.get("session_token"):
@@ -114,6 +136,7 @@ else:
             elif page == "Мой прогресс":
                 history(client, token)
                 scenario_history(client, token)
+                skill_map(client, token, profile=True)
             elif page == "Поиск":
                 search_materials(client, token)
             elif page == "Администрирование":

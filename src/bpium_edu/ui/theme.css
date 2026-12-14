@@ -1,4 +1,20 @@
-/* Styles are scoped to our navigation, case cards and quiz. */
+div[class*="st-key-skillrow_"] {
+    border:1px solid var(--edu-line); border-radius:16px; background:white;
+    padding:1rem 1.25rem; box-shadow:0 3px 12px #163c7708;
+}
+div[class*="st-key-skillrow_"]:has(.active) {border-color:#9bbaff}
+.lesson {display:flex;align-items:center;gap:1.2rem;color:var(--edu-ink)}
+.lesson b {flex-shrink:0;display:grid;place-items:center;width:46px;height:46px;
+    background:#edf3ff;color:var(--edu-blue);border-radius:14px}
+.lesson.active b {background:var(--edu-blue);color:white}
+.lesson.passed b {background:#d9f6ec;color:#06674e}
+.lesson strong,.lesson span,.lesson small {display:block}
+.lesson strong {font-size:1.13rem;letter-spacing:-.02em}
+.lesson span,.lesson small {color:var(--edu-muted)}
+.lesson span {font-size:.92rem}
+.lesson.active small {color:var(--edu-blue)}
+.lesson.passed small {color:#06674e}
+.st-key-question_lab h3 {font-size:1.16rem;line-height:1.45}
 :root {
     --edu-blue: #2154ce;
     --edu-ink: #132849;
