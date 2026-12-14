@@ -14,10 +14,11 @@ from bpium_edu.ui.experiment import experiment  # noqa: E402
 from bpium_edu.ui.guest import guest  # noqa: E402
 from bpium_edu.ui.reasoning import reasoning  # noqa: E402
 from bpium_edu.ui.scenario import scenario  # noqa: E402
+from bpium_edu.ui.theme import theme  # noqa: E402
 
 st.set_page_config(page_title="Bpium Edu · Практикум", page_icon="📘", layout="centered")
+theme(public=True)
 with st.sidebar:
-    st.title("Bpium Edu")
     st.caption("Учебный проект · КГЭУ")
     page = st.radio(
         "Раздел", ["Бизнес-кейсы", "Конструктор", "Разбор решения", "Практикум", "Эксперимент Qwen"]

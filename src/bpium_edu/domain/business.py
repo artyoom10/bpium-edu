@@ -28,6 +28,7 @@ class BriefQuestion(BaseModel):
 
 
 class Practice(BaseModel):
+    hints: tuple[str, str, str]
     story: str = Field(min_length=1, max_length=180)
     rule: str = Field(min_length=1, max_length=180)
     decision: str
@@ -61,6 +62,16 @@ class BusinessCase(BaseModel):
             raise ValueError("An integer result is required")
         a, b, calculation = self.questions
         return grade(a, first), grade(b, second), calculation.correct_value == value
+
+    def options(self, step: int) -> dict[int, str]:
+        if step == 0:
+            return {p.value: p.label for p in self.practice.choices}
+        return dict(enumerate(self.practice.questions[step - 1].options))
+
+    def answer_key(self, step: int) -> int:
+        if step == 0:
+            return self.questions[2].correct_value
+        return self.questions[step - 1].correct_index
 
 
 class BusinessCourse(BaseModel):

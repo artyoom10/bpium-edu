@@ -24,10 +24,8 @@ def test_archived_experiment_can_be_demonstrated_offline(monkeypatch):
 def test_overview_explains_current_scope():
     app = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not app.exception
-    assert "Bpium" in app.title[1].value
-    assert "согласование заявки" in app.info[0].value
-    assert "без ручных расчётов" in app.info[0].value
-    assert "проверьте свои аргументы на этом ПК" in app.info[0].value
+    assert len([b for b in app.button if b.key.startswith("start_biz-")]) == 6
+    assert any("Как бы вы поступили?" in x.proto.body for x in app.get("html"))
     assert "Конструктор" in app.sidebar.radio[0].options
 
 

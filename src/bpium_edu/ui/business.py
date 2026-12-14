@@ -1,10 +1,15 @@
 """Public version of the business course. Account-based grading lives in FastAPI."""
 
+from collections.abc import Callable
+from html import escape
 from pathlib import Path
 
 import streamlit as st
 
 from bpium_edu.domain.business import BusinessCase, BusinessCourse
+from bpium_edu.domain.quiz import Quiz
+
+Submit = Callable[[int, int, Quiz], bool]
 
 
 def introduction(case: BusinessCase) -> None:
@@ -37,58 +42,129 @@ def open_review(title: str) -> None:
 
 def business(path: Path, *, local: bool = False) -> None:
     course = BusinessCourse.model_validate_json(path.read_bytes())
-    st.title("Бизнес-процессы в Bpium")
-    st.caption("6 кейсов · 18 решений · Считать вручную не нужно")
+    st.title("Бизнес-кейсы")
     cases = {topic.title: topic for topic in course.topics}
-    title = st.selectbox("Выберите задачу компании", list(cases))
-    case = cases[title]
-    records = st.session_state.setdefault("decision_results", {})
-    solved = sum(sum(scores) for scores, _ in records.values())
-    total = 3 * len(cases)
-    st.progress(solved / total, text=f"Верно {solved} из {total} · результаты только в этой сессии")
-    introduction(case)
-    with st.form("case_" + case.code):
-        answers = []
-        st.subheader("1 · Примите решение")
-        value = decision(case, case.code + "_plan")
-        for i, question in enumerate(case.practice.questions):
-            st.divider()
-            st.subheader(["2 · Настройте учёт", "3 · Проверьте процесс"][i])
-            answers.append(
-                st.radio(
-                    question.prompt,
-                    range(len(question.options)),
-                    index=None,
-                    format_func=question.options.__getitem__,
-                    key=f"{case.code}_{i}",
+    title = st.selectbox("Выберите ситуацию", list(cases), key="selected_case")
+    play(cases[title], local=local)
+    st.caption(
+        "Тренировка в этой сессии. Для записи в профиль откройте «Курсы»."
+        if local
+        else "Результат останется в этой сессии."
+    )
+
+
+def play(case: BusinessCase, *, local: bool, submit: Submit | None = None) -> None:
+    code = case.code
+    key = ("saved_quiz_" if submit else "quiz_") + code
+    quiz = st.session_state.setdefault(key, Quiz())
+    if quiz.finished:
+        with st.container(key="question_" + code):
+            st.subheader(f"Кейс пройден · {quiz.score} из 3")
+            for i, result in enumerate(quiz.results):
+                question = (
+                    case.practice.decision if not i else case.practice.questions[i - 1].prompt
                 )
+                status = "После подсказки" if result.assisted else "С первой попытки"
+                mark = st.success if result.correct else st.warning
+                mark(f"{i + 1}. {question} · " + (status if result.correct else "Повторите шаг"))
+            if local:
+                st.button(
+                    "Объяснить решение своими словами",
+                    on_click=open_review,
+                    args=(case.title,),
+                    type="primary",
+                )
+            if st.button("Пройти ещё раз", key="again_" + code):
+                st.session_state[key] = Quiz()
+                st.rerun()
+        return
+    step = quiz.step
+    p = case.practice
+    st.html(
+        f'<div class="brief"><strong>Ситуация. </strong>{escape(p.story)} {escape(p.rule)}</div>'
+    )
+    manual = False
+    if submit and not step and not quiz.showing_feedback:
+        manual = st.toggle("Рассчитать самостоятельно", key="manual_" + code)
+    if manual:
+        st.write(case.body)
+    options = case.options(step)
+    with st.container(key="question_" + code):
+        marks = ["right" if r.correct else "wrong" for r in quiz.results]
+        if not quiz.showing_feedback:
+            marks.append("current")
+        track = "".join(f'<i class="{css}"></i>' for css in (marks + [""] * 3)[:3])
+        stage = ["Примите решение", "Настройте учёт", "Проверьте процесс"][step]
+        st.html(
+            f'<div class="edu-row"><strong>{stage}</strong><span>Вопрос {step + 1} из 3</span>'
+            f'</div><div class="track">{track}</div>'
+        )
+        prompt = p.decision if step == 0 else p.questions[step - 1].prompt
+        if quiz.showing_feedback:
+            result = quiz.results[-1]
+            st.write(prompt)
+            chosen = options.get(result.answer, str(result.answer))
+            st.write("Ваш ответ — " + chosen)
+            if result.correct:
+                st.success(
+                    "Верно со второй попытки" if result.assisted else "Верно с первой попытки"
+                )
+            else:
+                st.error("Пока неверно. Разберём решение.")
+                st.write("Верный вариант — " + options[case.answer_key(step)])
+            if step:
+                st.write(case.questions[step - 1].explanation)
+            else:
+                plan = p.plans().get(result.answer)
+                st.write(plan.feedback if plan else case.questions[2].explanation)
+            st.button(
+                "К результатам" if step == 2 else "Следующий вопрос",
+                on_click=quiz.advance,
+                key="next_" + code,
+                type="primary",
+                icon=":material/arrow_forward:",
+                icon_position="right",
             )
-        check = st.form_submit_button("Проверить решение", type="primary")
-    if check:
-        if None in answers or value is None:
-            st.warning("Выберите ответ на каждый из трёх вопросов.")
-            return
-        records[case.code] = (case.check(*answers, value), value)
-        st.rerun()
-    if case.code in records:
-        result, submitted = records[case.code]
-        st.subheader(f"Последнее решение · {sum(result)} из 3")
-        plans = case.practice.plans()
-        (st.success if result[2] else st.warning)("1. " + plans[submitted].feedback)
-        if not result[2]:
-            st.write(plans[case.questions[2].correct_value].label)
-        for i, (q, ok) in enumerate(zip(case.questions[:2], result[:2], strict=True), start=2):
-            feedback = st.success if ok else st.warning
-            feedback(f"{i}. " + ("Верно" if ok else "Стоит пересмотреть"))
-            if not ok:
-                st.write(case.practice.questions[i - 2].options[q.correct_index])
-            st.write(q.explanation)
-        st.caption("Чтобы изменить результат, отправьте исправленное решение.")
-        if local:
-            st.button("Объяснить решение своими словами", on_click=open_review, args=(title,))
-    if records:
-        with st.expander("Результаты по кейсам"):
-            for topic in course.topics:
-                scores = records.get(topic.code)
-                score = f"{sum(scores[0])} из 3" if scores else "ещё не решено"
-                st.write(f"{topic.title} — {score}")
+        else:
+            retry = quiz.first_miss is not None
+            if retry:
+                st.warning("Подсказка · " + p.hints[step])
+                st.caption("Есть ещё одна попытка. Выберите ответ заново.")
+            st.markdown("**" + (case.questions[2].prompt if manual else prompt) + "**")
+            widget = f"choice_{code}_{step}_{int(retry)}"
+            if manual:
+                answer = st.number_input(
+                    "Результат",
+                    value=None,
+                    step=1,
+                    min_value=-(10**9),
+                    max_value=10**9,
+                    key=widget + "_value",
+                )
+            else:
+                answer = st.radio(
+                    prompt,
+                    list(options),
+                    index=None,
+                    key=widget,
+                    format_func=options.__getitem__,
+                    label_visibility="collapsed",
+                )
+            if st.button(
+                "Проверить ещё раз" if retry else "Проверить ответ",
+                type="primary",
+                key="send_" + code,
+            ):
+                if answer is None:
+                    st.warning("Сначала дайте ответ.")
+                else:
+                    correct = (
+                        submit(step, answer, quiz) if submit else answer == case.answer_key(step)
+                    )
+                    quiz.record(answer, correct)
+                    st.rerun()
+    if submit:
+        st.caption("Каждая отправка сохраняется в профиле. У плана сохраняется готовое число.")
+    with st.expander("Подробнее об условиях и Bpium"):
+        st.write(case.body)
+        st.link_button("Справка Bpium", str(case.source_url))

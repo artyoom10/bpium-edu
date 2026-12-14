@@ -38,19 +38,21 @@ def test_guest_case_regrade_and_switch():
     assert "Закупки" in app.selectbox[0].value
     app.button[0].click().run()
     assert app.warning
-    app.radio(key="biz-purchase_0").set_value(1)
-    app.radio(key="biz-purchase_1").set_value(3)
     assert not app.number_input
-    app.radio(key="biz-purchase_plan").set_value(115000)
-    app.button[0].click().run()
-    assert not app.exception
-    assert "2 из 3" in app.subheader[-1].value
-    app.radio(key="biz-purchase_plan").set_value(105000)
-    app.button[0].click().run()
+    for value in (115000, 105000, 1, 3):
+        app.main.radio[0].set_value(value)
+        app.button(key="send_biz-purchase").click().run()
+        if value == 115000:
+            assert app.warning
+        else:
+            assert app.success
+            app.button(key="next_biz-purchase").click().run()
     assert "3 из 3" in app.subheader[-1].value
     app.selectbox[0].set_value(COURSE.topics[2].title).run()
-    assert app.radio(key="biz-cash_plan").value is None
-    assert "3 из 18" in app.get("progress")[0].proto.text
+    assert app.main.radio[0].value is None
+    app.selectbox[0].set_value(COURSE.topics[0].title).run()
+    app.button(key="again_biz-purchase").click().run()
+    assert app.main.radio[0].value is None
 
 
 @pytest.mark.integration
@@ -108,15 +110,14 @@ def test_business_course_ui(live_db_api, db_client, monkeypatch):
     app.sidebar.radio[0].set_value("Курсы").run()
     app.selectbox[0].set_value(str(content_id("bpium-business"))).run()
     app.selectbox[1].set_value(str(content_id("biz-delivery"))).run()
-    task = str(content_id("biz-delivery-question-2"))
-    assert "пятым рейсом" in app.radio(key="plan_" + task).options[-1]
-    app.radio(key="plan_" + task).set_value(94500)
-    app.button(key="submit_" + task).click().run()
-    assert not app.exception
-    assert any("Результат: 1 из 1" in status.value for status in app.success)
-    app.toggle(key="manual_" + task).set_value(True).run()
-    app.number_input(key="answer_" + task).set_value(94500)
-    app.button(key="submit_" + task).click().run()
-    assert any("Результат: 1 из 1" in status.value for status in app.success)
+    assert "пятым рейсом" in app.main.radio[0].options[-1]
+    app.main.radio[0].set_value(72000)
+    app.button(key="send_biz-delivery").click().run()
+    assert app.warning and not app.success
+    app.toggle(key="manual_biz-delivery").set_value(True).run()
+    app.number_input[-1].set_value(94500)
+    app.button(key="send_biz-delivery").click().run()
+    assert not app.exception and app.success
+    assert len(db_client.get("/api/v1/attempts", headers=headers).json()) == 2
     app.sidebar.radio[0].set_value("Мой прогресс").run()
     assert "минимальная стоимость" in app.expander[0].label

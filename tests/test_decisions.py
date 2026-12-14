@@ -46,10 +46,10 @@ def test_jump_to_selected_case():
     app.sidebar.radio[0].set_value("Бизнес-кейсы").run()
     title = BusinessCourse.bundled().topics[3].title
     app.selectbox[0].set_value(title).run()
-    app.radio(key="biz-delivery_plan").set_value(94500)
-    app.radio(key="biz-delivery_0").set_value(3)
-    app.radio(key="biz-delivery_1").set_value(1)
-    app.button[0].click().run()
+    for value in (94500, 3, 1):
+        app.main.radio[0].set_value(value)
+        app.button(key="send_biz-delivery").click().run()
+        app.button(key="next_biz-delivery").click().run()
     next(b for b in app.button if b.label.startswith("Объяснить")).click().run()
     assert not app.exception
     assert app.sidebar.radio[0].value == "Разбор решения"

@@ -21,13 +21,13 @@ from bpium_edu.ui.pages import (
 from bpium_edu.ui.reasoning import reasoning
 from bpium_edu.ui.review import review_page
 from bpium_edu.ui.scenario import scenario, scenario_history
+from bpium_edu.ui.theme import overview, theme
 
 PILOT = Path(__file__).resolve().parent / "content" / "colab-pilot.json"
 
 st.set_page_config(page_title="Bpium Edu", page_icon="📘", layout="wide")
+theme()
 with st.sidebar:
-    st.title("Bpium Edu")
-    st.caption("Учебная платформа по Bpium")
     page = st.radio(
         "Раздел",
         [
@@ -46,35 +46,14 @@ with st.sidebar:
             "Состояние системы",
         ],
         key="section",
+        label_visibility="collapsed",
     )
     st.divider()
     st.caption("Индивидуальный проект · КГЭУ")
 
 if page == "Обзор":
-    st.title("Осваивайте Bpium на практике")
-    st.write("Изучайте материалы, решайте задания и отслеживайте результаты обучения.")
-    st.info(
-        "В «Бизнес-кейсах» принимайте решения без ручных расчётов. "
-        "Для сохранения прогресса создайте аккаунт в разделе «Вход» и откройте «Курсы». "
-        "В «Конструкторе» настройте согласование заявки на закупку. "
-        "В «Разборе решения» проверьте свои аргументы на этом ПК."
-    )
-    st.subheader("Путь обучения")
-    for column, title, description in zip(
-        st.columns(3),
-        ["01 · Изучить", "02 · Попрактиковаться", "03 · Закрепить"],
-        [
-            "Материалы с проверенными источниками Bpium.",
-            "Разберите закупки, склад, отчётность и логистику.",
-            "Разберите ошибки и проверьте прогресс по каждой теме.",
-        ],
-        strict=True,
-    ):
-        with column.container(border=True):
-            st.subheader(title)
-            st.write(description)
+    overview()
 elif page == "Бизнес-кейсы":
-    st.info("Чтобы сохранить попытки в профиле, откройте «Курсы» → «Бизнес-процессы в Bpium».")
     business(PILOT.with_name("business.json"), local=True)
 elif page == "Конструктор" and not st.session_state.get("session_token"):
     st.caption("Войдите в аккаунт, чтобы сохранять проверенные схемы в профиле.")

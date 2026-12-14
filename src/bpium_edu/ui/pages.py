@@ -4,11 +4,12 @@ from uuid import uuid4
 import streamlit as st
 
 from bpium_edu.domain.business import BusinessCourse
+from bpium_edu.domain.quiz import Quiz
 from bpium_edu.domain.users import User
 from bpium_edu.schemas.auth import Session
 from bpium_edu.schemas.curriculum import Attempt, Course, Progress, Recommendation, Task, Topic
 from bpium_edu.schemas.search import SearchResults
-from bpium_edu.ui.business import decision, introduction, open_review
+from bpium_edu.ui.business import decision, introduction, open_review, play
 from bpium_edu.ui.client import APIClient, BackendUnavailable
 
 
@@ -77,6 +78,31 @@ def catalog(client: APIClient, token: str) -> None:
 def _practice(client: APIClient, token: str, topic: Topic, tasks: list[Task]) -> None:
     st.subheader(topic.title)
     case = BusinessCourse.bundled().match(topic.title, topic.body)
+    if (
+        case
+        and len(tasks) == 3
+        and all(
+            task.prompt == question.prompt
+            and task.options == list(getattr(question, "options", []))
+            and task.task_type == ("numeric" if i == 2 else "multiple_choice")
+            for i, (task, question) in enumerate(zip(tasks, case.questions, strict=True))
+        )
+    ):
+
+        def submit(step: int, answer: int, quiz: Quiz) -> bool:
+            task = tasks[(step + 2) % 3]
+            field = "answer_value" if task.task_type == "numeric" else "answer_index"
+            result = client.request(
+                "POST",
+                f"tasks/{task.id}/attempts",
+                Attempt,
+                token=token,
+                payload={"request_id": str(quiz.request_id), field: answer},
+            )
+            return bool(result.score)
+
+        play(case, local=True, submit=submit)
+        return
     if case:
         introduction(case)
     else:
@@ -284,7 +310,18 @@ def admin(client: APIClient, token: str, user: User) -> None:
 def clear_session() -> None:
     for key in list(st.session_state):
         if key in {"session_token", "review_notice", "admin_notice"} or key.startswith(
-            ("feedback_", "pending_", "answer_", "reviews_", "flow_", "matches_", "coach_", "plan_")
+            (
+                "feedback_",
+                "pending_",
+                "answer_",
+                "reviews_",
+                "flow_",
+                "matches_",
+                "coach_",
+                "plan_",
+                "saved_quiz_",
+                "choice_",
+            )
         ):
             del st.session_state[key]
 
