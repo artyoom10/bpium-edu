@@ -4,9 +4,12 @@ from pathlib import Path
 from uuid import uuid4
 
 import streamlit as st
+from pydantic import ValidationError
 
+from bpium_edu.core.config import UISettings
 from bpium_edu.domain.routing import CASES, LABELS, Control, Plan, Report, Trace, grade, run
-from bpium_edu.ui.client import APIClient
+from bpium_edu.services.guidance import Suggestion
+from bpium_edu.ui.client import APIClient, BackendUnavailable
 
 ss = st.session_state
 BOARD = st.components.v2.component(
@@ -181,9 +184,42 @@ def _check(plan: Plan, client: APIClient | None, token: str | None) -> Report:
     return report
 
 
+def _help(client: APIClient | None) -> None:
+    with st.expander("Подобрать подсказку по смыслу · E5"):
+        st.caption(
+            "Поиск по шести темам закупок. Близость текстов не показывает "
+            "правильность решения. На посторонний вопрос результаты могут не подойти."
+        )
+        q = st.text_input(
+            "Вопрос по сценарию",
+            key="lab_question",
+            max_chars=260,
+            placeholder="Что делать, если у отдела два начальника?",
+        ).strip()
+        if st.button("Найти подсказку", key="lab_ask", disabled=len(q) < 4):
+            ss.pop("lab_hints", None)
+            try:
+                api = client or APIClient(UISettings())
+                with st.spinner("Сравниваем вопрос с темами на этом ПК…"):
+                    results = api.request(
+                        "POST", "automation/hints", list[Suggestion], payload={"question": q}
+                    )
+                ss.lab_hints = (q, results)
+            except (BackendUnavailable, ValidationError):
+                st.warning(
+                    "Поиск E5 недоступен. Проверьте API и локальную модель. "
+                    "Сборка и пробный запуск остаются доступны."
+                )
+        if (saved := ss.get("lab_hints")) and saved[0] == q:
+            for result in saved[1]:
+                st.markdown(f"**{result.topic}** · сходство {result.similarity:.3f}")
+                st.write(result.hint)
+
+
 def editor(client: APIClient | None, token: str | None) -> None:
     graph = ss.get("lab_graph", INITIAL)
     board = st.empty()
+    _help(client)
     with st.container(border=True):
         st.subheader("Настройки блоков")
         index = st.selectbox(

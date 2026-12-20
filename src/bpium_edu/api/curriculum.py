@@ -22,7 +22,7 @@ from bpium_edu.schemas.curriculum import (
 from bpium_edu.schemas.nli import CheckText
 from bpium_edu.schemas.scenario import ScenarioAttempt, ScenarioSubmission
 from bpium_edu.schemas.search import Alignment, SearchResults
-from bpium_edu.services import coach, semantic
+from bpium_edu.services import coach, guidance, semantic
 from bpium_edu.services.nli import load_rubrics
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_api_key)])
@@ -111,6 +111,16 @@ def submit_automation(
         user.id, answer.request_id, answer.skill, answer.value, result.passed
     )
     return result
+
+
+@router.post("/automation/hints", tags=["learning"])
+def hints(request: Request, item: guidance.Query) -> list[guidance.Suggestion]:
+    if request.app.state.settings.ml_mode != "local":
+        raise HTTPException(503, "Local model disabled")
+    try:
+        return guidance.suggest(item)
+    except semantic.ModelUnavailable as exc:
+        raise HTTPException(503, "Local model unavailable") from exc
 
 
 @router.post("/automation/control", tags=["learning"])
