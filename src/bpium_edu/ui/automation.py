@@ -18,7 +18,12 @@ from bpium_edu.domain.automation import (
     inspect_path,
 )
 from bpium_edu.ui.client import APIClient
+from bpium_edu.ui.routing import editor
 from bpium_edu.ui.theme import _art
+
+COURSE = {s: (lesson.title, lesson.summary) for s, lesson in LESSONS.items()} | {
+    "control": ("Сборка сценария", "Соедините блоки и проверьте, кому уйдёт заявка.")
+}
 
 CHOICES = {
     "catalog": {
@@ -63,8 +68,8 @@ def skill_map(client: APIClient | None = None, token: str | None = None, *, prof
     stats = progress(client, token)
     if not profile:
         st.html(_art(Path(__file__).with_name("banner.html").read_text(encoding="utf-8")))
-    passed = {s for s in LESSONS if stats.get(s, {}).get("passed")}
-    total = len(LESSONS)
+    passed = {s for s in COURSE if stats.get(s, {}).get("passed")}
+    total = len(COURSE)
     st.html(
         '<div class="edu-row"><strong>Карта навыков</strong>'
         f"<span>Выполнено {len(passed)} из {total}</span></div>"
@@ -72,8 +77,8 @@ def skill_map(client: APIClient | None = None, token: str | None = None, *, prof
     st.progress(len(passed) / total)
     if not token:
         st.caption("Тренировка в этой сессии. Войдите перед началом, чтобы сохранить результаты.")
-    current = next((s for s in LESSONS if s not in passed), None)
-    for i, (skill, lesson) in enumerate(LESSONS.items(), 1):
+    current = next((s for s in COURSE if s not in passed), None)
+    for i, (skill, (title, summary)) in enumerate(COURSE.items(), 1):
         tries = stats.get(skill, {}).get("tries", 0)
         state = "passed" if skill in passed else "active" if skill == current else "new"
         label = (
@@ -84,8 +89,8 @@ def skill_map(client: APIClient | None = None, token: str | None = None, *, prof
             text, button = st.columns([4, 1], vertical_alignment="center")
             text.html(
                 f'<div class="lesson {state}"><b>{i:02}</b><div>'
-                f"<small>{label}{suffix}</small><strong>{lesson.title}</strong>"
-                f"<span>{lesson.summary}</span></div></div>"
+                f"<small>{label}{suffix}</small><strong>{title}</strong>"
+                f"<span>{summary}</span></div></div>"
             )
             button.button(
                 "Повторить" if skill in passed else "Продолжить" if tries else "Начать",
@@ -165,13 +170,16 @@ def _submit(skill: Skill, value: str, client: APIClient | None, token: str | Non
 
 def workshop(client: APIClient | None = None, token: str | None = None) -> None:
     skill = ss.get("lab_skill", "catalog")
-    lesson = LESSONS[skill]
-    index = list(LESSONS).index(skill)
+    index = list(COURSE).index(skill)
     with st.container(horizontal=True, vertical_alignment="center"):
         st.button("Карта навыков", on_click=_open, icon=":material/arrow_back:")
-        st.caption(f"Закупки  /  Практика {index + 1} из {len(LESSONS)}")
-    st.title(lesson.title)
+        st.caption(f"Закупки  /  Практика {index + 1} из {len(COURSE)}")
+    st.title(COURSE[skill][0])
     st.html(f'<div class="brief"><strong>Задача заказчика. </strong>{BRIEF}</div>')
+    if skill == "control":
+        editor(client, token)
+        return
+    lesson = LESSONS[skill]
     feedback = ss.get("lab_feedback_" + skill, [])
     finished = bool(feedback and (feedback[-1][1].passed or len(feedback) >= 2))
     source = context(skill)
@@ -245,16 +253,13 @@ def workshop(client: APIClient | None = None, token: str | None = None) -> None:
                 st.info("Заявка № 501 · Согласующий — сотрудник 72 · На согласовании")
             with st.container(horizontal=True):
                 if result.passed:
-                    if index + 1 < len(LESSONS):
-                        st.button(
-                            "Следующий шаг",
-                            key="lab_next",
-                            type="primary",
-                            on_click=_open,
-                            args=(list(LESSONS)[index + 1],),
-                        )
-                    else:
-                        st.button("Завершить", type="primary", on_click=_open)
+                    st.button(
+                        "Следующий шаг",
+                        key="lab_next",
+                        type="primary",
+                        on_click=_open,
+                        args=(list(COURSE)[index + 1],),
+                    )
                 st.button("Решить заново", key="lab_retry", on_click=_retry, args=(skill,))
         st.caption(
             "Результат сохраняется в профиле." if token else "Учебная сессия без записи в профиль."

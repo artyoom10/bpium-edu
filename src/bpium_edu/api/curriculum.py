@@ -1,10 +1,11 @@
+import json
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from bpium_edu.api.security import admin_user, current_user, get_repository, require_api_key
-from bpium_edu.domain import automation
+from bpium_edu.domain import automation, routing
 from bpium_edu.domain.users import User
 from bpium_edu.repositories.postgres import PostgresRepository
 from bpium_edu.schemas.curriculum import (
@@ -110,6 +111,19 @@ def submit_automation(
         user.id, answer.request_id, answer.skill, answer.value, result.passed
     )
     return result
+
+
+@router.post("/automation/control", tags=["learning"])
+def submit_route(control: routing.Control, user: Learner, repository: Repository) -> routing.Report:
+    report = routing.grade(control.plan)
+    repository.save_automation(
+        user.id,
+        control.request_id,
+        "control",
+        json.dumps(control.plan.model_dump(), sort_keys=True),
+        report.score == len(report.checks),
+    )
+    return report
 
 
 @router.get("/automation/attempts", tags=["learning"])
